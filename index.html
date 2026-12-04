@@ -18,13 +18,13 @@ h1{font-size:clamp(34px,5vw,56px);font-weight:900;line-height:1.05;margin:0 0 10
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 a.card{display:block;text-decoration:none;color:#fff;border-radius:20px;padding:26px 24px;min-height:220px;position:relative;overflow:hidden}
 a.card h2{font-size:26px;margin:0 0 6px;line-height:1.1}
-a.card p{margin:0;opacity:.88}
+a.card p{margin:0;opacity:.88;position:relative;z-index:1;max-width:22em}
 a.card span{position:absolute;left:24px;bottom:22px;font-weight:700}
 a.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .fuji{background:linear-gradient(160deg,#5d8fc9,#1f3f6b)}
 .meteor{background:radial-gradient(120% 100% at 80% 0%,#2a3a86,#0a0f24 70%)}
 .niji{background:linear-gradient(160deg,#7f97b6,#3d5677)}
-.niji::after{content:"";position:absolute;right:-60px;bottom:-120px;width:260px;height:260px;border-radius:50%;border:14px solid transparent;border-top-color:#e8463a;border-right-color:#f2d33a;border-left-color:#3b8fd9;opacity:.8}
+.niji::after{content:"";position:absolute;right:-110px;bottom:-170px;width:240px;height:240px;border-radius:50%;border:14px solid transparent;border-top-color:#e8463a;border-right-color:#f2d33a;border-left-color:#3b8fd9;opacity:.8}
 footer{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
 </style>
 </head>

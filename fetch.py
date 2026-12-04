@@ -44,7 +44,7 @@ def series(body, t0):
             pr, span = 0, 1
         rows[t] = (d, pr, span)
     times = sorted(rows)
-    out = {k: [] for k in ("cc", "low", "mid", "rh", "pr")}
+    out = {k: [] for k in ("cc", "low", "mid", "rh", "pr", "t")}
     for h in range(HOURS):
         t = t0 + timedelta(hours=h)
         # latest step at or before t; before the first step use the first one
@@ -58,6 +58,7 @@ def series(body, t0):
         out["mid"].append(round(d.get("cloud_area_fraction_medium", 0)))
         out["rh"].append(round(d.get("relative_humidity", 60)))
         out["pr"].append(round(pr, 2))
+        out["t"].append(round(d.get("air_temperature", 10), 1))
     return out
 
 

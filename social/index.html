@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>今日の投稿｜みえる予報</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f1ea;--ink:#16202f;--sub:#5a6472;--card:#fff;--line:#ddd6c8}
+@media(prefers-color-scheme:dark){:root{--bg:#0e131c;--ink:#eef1f6;--sub:#a3acb9;--card:#161d29;--line:#283040}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px max(5vw,16px)}
+h1{font-size:30px;margin:0 0 4px}.sub{color:var(--sub);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-size:20px;margin:0 0 10px}
+img{width:100%;height:auto;border-radius:10px;display:block;background:#123}
+h3{font-size:14px;color:var(--sub);margin:14px 0 4px}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;margin:0;font:15px/1.6 inherit}
+button,a.b{font:inherit;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--ink);color:var(--bg);cursor:pointer;margin-top:8px;display:inline-flex;align-items:center;text-decoration:none}
+.muted{color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>今日の投稿</h1>
+  <p class="sub">毎朝6時40分（富士山）と夕方17時40分（流れ星）に自動で作られる投稿です。SNSの自動投稿をつなぐまでは、ここからコピーして手で投稿できます。</p>
+  <div class="grid" id="g"></div>
+</div>
+<script>
+{
+const g=document.getElementById('g');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function card(kind,title){
+  try{const r=await fetch('out/'+kind+'.json',{cache:'no-cache'});if(!r.ok)throw 0;const p=await r.json();
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML=`<h2>${esc(title)}（${esc(p.date)}）</h2><img src="out/${kind}.png?v=${Date.parse(p.made)||0}" alt="${esc(p.alt)}">
+      <a class="b" href="out/${kind}.png" download>画像を保存</a>
+      <h3>X用</h3><pre>${esc(p.x)}</pre><button data-t="x">コピー</button>
+      <h3>Instagram用</h3><pre>${esc(p.instagram)}</pre><button data-t="instagram">コピー</button>
+      <p class="muted">作成：${esc(new Date(p.made).toLocaleString('ja-JP'))}</p>`;
+    d.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(p[b.dataset.t]);b.textContent='コピーしました'}catch(x){b.textContent='コピーできませんでした'}});
+    g.appendChild(d);
+  }catch(e){const d=document.createElement('div');d.className='card';d.innerHTML=`<h2>${esc(title)}</h2><p class="muted">まだ作られていません。</p>`;g.appendChild(d)}
+}
+card('fuji','富士山（朝）').then(()=>card('meteor','流れ星（夕方）'));
+}
+</script>
+</body>
+</html>
