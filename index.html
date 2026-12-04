@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>みえる予報｜富士山・流れ星・虹が今日どこで見えるか</title>
+<meta name="description" content="富士山の見える度、今夜の流れ星の数、虹チャンスを、天気データと天文計算から毎日自動で予報。車で行けるおすすめスポットつき。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ea;--ink:#16202f;--sub:#56606e;--line:#ddd6c8}
+@media(prefers-color-scheme:dark){:root{--bg:#0e131c;--ink:#eef1f6;--sub:#a3acb9;--line:#283040}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1{font-size:clamp(34px,5vw,56px);font-weight:900;line-height:1.05;margin:0 0 10px}
+.lede{font-size:18px;color:var(--sub);margin:0 0 32px;max-width:40em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+a.card{display:block;text-decoration:none;color:#fff;border-radius:20px;padding:26px 24px;min-height:220px;position:relative;overflow:hidden}
+a.card h2{font-size:26px;margin:0 0 6px;line-height:1.1}
+a.card p{margin:0;opacity:.88}
+a.card span{position:absolute;left:24px;bottom:22px;font-weight:700}
+a.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.fuji{background:linear-gradient(160deg,#5d8fc9,#1f3f6b)}
+.meteor{background:radial-gradient(120% 100% at 80% 0%,#2a3a86,#0a0f24 70%)}
+.niji{background:linear-gradient(160deg,#7f97b6,#3d5677)}
+.niji::after{content:"";position:absolute;right:-60px;bottom:-120px;width:260px;height:260px;border-radius:50%;border:14px solid transparent;border-top-color:#e8463a;border-right-color:#f2d33a;border-left-color:#3b8fd9;opacity:.8}
+footer{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>みえる予報</h1>
+  <p class="lede">富士山、流れ星、虹。今日どこで見えるかを、天気データと天文計算から毎日自動で予報します。<br><small>Daily forecasts for Mt. Fuji, shooting stars and rainbows in Japan (English inside).</small></p>
+  <div class="grid">
+    <a class="card fuji" href="fuji.html"><h2>富士山みえる？</h2><p>展望スポット別の「見える度」と、見えやすい時間。月明かりの夜の富士山も。</p><span>今日の富士山 →</span></a>
+    <a class="card meteor" href="meteor.html"><h2>流れ星みえる？</h2><p>出発地から車で行ける暗い場所と、1時間に見える流れ星の数。ふたご座流星群の特集つき。</p><span>今夜の流れ星 →</span></a>
+    <a class="card niji" href="niji.html"><h2>虹みえる？</h2><p>太陽の位置と雨雲から、虹が出そうな時間と見る方角を予報。</p><span>今日の虹チャンス →</span></a>
+  </div>
+  <footer>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安であり、実際に見えることを保証するものではありません。</footer>
+</div>
+</body>
+</html>

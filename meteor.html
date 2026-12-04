@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流れ星みえる？ Meteor Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, excited night-out planner, bilingual
+   IDEA: a planetarium programme card: tonight's count per place, then the season's shower calendar
+   PICTURE: a deep star field with meteors streaking from the radiant; streak count follows tonight's best rate
+   COLOUR and TYPE: night indigo in both themes, starlight white, warm star-gold accent; Zen Kaku Gothic New
+   LAYOUT: sky + big count, day tabs, ranked places with hourly strips, shower calendar, tips, footer */
+:root{color-scheme:dark;--bg:#0a0f24;--ink:#eef1ff;--sub:#a7b0d4;--card:#121a38;--line:#243063;--gold:#ffd86b;--blue:#8fa2ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+button,a.btn{font:inherit;min-height:44px;border-radius:999px;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
+.logo{font-weight:900;font-size:20px;display:flex;align-items:center;gap:10px}
+.logo i{width:26px;height:3px;background:linear-gradient(90deg,transparent,var(--gold));transform:rotate(-30deg);border-radius:2px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;color:var(--sub);padding:0 16px;min-height:38px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="logo"><i></i><span data-i="brand">流れ星みえる？</span></div>
+  <div class="lang" role="group" aria-label="Language"><button id="l-ja" aria-pressed="true">日本語</button><button id="l-en" aria-pressed="false">English</button></div>
+</header>
+
+<style>
+.hero{position:relative;background:radial-gradient(120% 90% at 70% 0%,#1d2a63 0%,#0a0f24 70%)}
+.scene{position:relative;height:clamp(260px,40vw,440px)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.met{stroke-dasharray:160 900;stroke-dashoffset:160;animation:fall 5s linear infinite}
+@keyframes fall{0%{stroke-dashoffset:160;opacity:0}6%{opacity:1}22%{stroke-dashoffset:-260;opacity:0}100%{stroke-dashoffset:-260;opacity:0}}
+.htxt{position:absolute;left:max(5vw,16px);top:clamp(20px,4vw,56px);max-width:480px}
+.htxt h1{font-size:clamp(26px,3.4vw,44px);font-weight:900}
+.odds{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px}
+.odds small{font-size:18px;color:var(--sub)}
+.odds b{font-size:clamp(64px,9vw,120px);font-weight:900;line-height:.9;color:var(--gold)}
+.odds span{font-size:22px;font-weight:700}
+.verdict{font-weight:700;font-size:19px;margin:0}.best{margin:4px 0 0;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+@media(max-width:700px){.htxt{position:static;padding:20px max(5vw,16px) 6px;max-width:none}.scene{height:200px}}
+</style>
+<section class="hero" aria-labelledby="h1">
+  <div class="htxt">
+    <h1 id="h1" data-i="heroQ">今夜、流れ星は見える？</h1>
+    <div class="odds"><small data-i="perH">1時間に最大</small><b id="big">--</b><span data-i="unit">個</span></div>
+    <p class="verdict" id="verdict"></p><p class="best" id="best"></p><p class="best" id="moonl"></p><p class="note" id="note"></p>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice" id="sky">
+      <defs><linearGradient id="mg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+      <g id="stars" fill="#fff"></g>
+      <g id="mets" stroke="url(#mg)" stroke-width="2.4" stroke-linecap="round"></g>
+      <path d="M0 440 L0 380 C120 360 220 330 330 352 C430 372 520 320 640 340 C760 360 860 330 980 350 C1080 366 1140 356 1200 362 L1200 440Z" fill="#050817"/>
+    </svg>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px}
+.tabs button[aria-selected=true]{background:var(--gold);border-color:var(--gold);color:#1a1530;font-weight:700}
+.board h2,.cal h2,.tips h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+.lede{color:var(--sub);margin:0 0 18px}
+ol.pl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pc{display:grid;grid-template-columns:44px minmax(0,1fr) 140px;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rk{font-weight:900;font-size:26px;color:var(--sub);text-align:center}.pc:first-child .rk{color:var(--gold)}
+.pc h3{font-size:19px}.meta{margin:2px 0 10px;color:var(--sub);font-size:14px}
+.dk{display:inline-block;padding:1px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;margin-left:6px;white-space:nowrap}
+.hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.hours div{height:28px;border-radius:5px;background:var(--gold)}
+.hlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;font-size:12px;color:var(--sub);text-align:center;margin-top:3px}
+.acts{margin-top:12px}
+a.btn{display:inline-flex;align-items:center;padding:0 16px;text-decoration:none;border:1px solid var(--line);color:var(--ink);font-size:15px}
+.pct{text-align:right}.pct b{font-size:40px;font-weight:900;line-height:1;color:var(--gold)}.pct span{font-weight:700;font-size:14px}
+.pct small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;margin-top:4px}
+@media(max-width:600px){.pc{grid-template-columns:28px minmax(0,1fr);gap:10px}.rk{font-size:20px}.pct{grid-column:2;grid-row:1;justify-self:end}.pc .main{grid-column:1/-1}.hlab span:nth-child(even){visibility:hidden}}
+</style>
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:18px}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--sub)}
+.ctl select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:0 0 26px}
+.rc{background:linear-gradient(135deg,#1c2756,#121a38);border:1px solid var(--gold);border-radius:18px;padding:18px 20px}
+.rc.alt{border-color:var(--line)}
+.rc small{color:var(--gold);font-weight:700;font-size:14px}
+.rc h3{font-size:22px;margin:4px 0 6px}
+.rc p{margin:0;color:var(--sub)}.rc p b{color:var(--ink);font-size:18px}
+.rc a.btn{margin-top:12px}
+.ice{display:inline-block;font-size:13px;color:#ffc2a8;margin-top:2px}
+</style>
+<main class="band board"><div class="wrap">
+  <div class="ctl">
+    <label><span data-i="from">出発地</span><select id="org"></select></label>
+    <div><div style="font-size:14px;color:var(--sub);margin-bottom:4px" data-i="limL">車での移動時間</div><div class="chips" id="lim"></div></div>
+  </div>
+  <div class="rec" id="rec"></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <h2 data-i="boardH">場所別 今夜見える流れ星の数</h2>
+  <p class="lede" data-i="boardP">雲の量・空の暗さ・月明かり・放射点の高さから、1時間に見えそうな数を計算しています（18時〜翌5時）。</p>
+  <ol class="pl" id="pl"></ol>
+</div></main>
+
+<style>
+.cal{border-top:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.sh{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:6px 12px}
+.sh h3{font-size:18px}.sh .dt{color:var(--sub);font-size:14px;margin:2px 0 0}
+.sh .zh{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
+.sh .zh b{color:var(--ink);font-size:16px}
+.sh svg{width:54px;height:54px}
+.sh .cd{grid-column:1/-1;font-weight:700;color:var(--gold)}
+.sh.act{border-color:var(--gold)}
+.cnote{font-size:13px;color:var(--sub);margin:14px 0 0}
+</style>
+<style>
+.gem{border-top:1px solid var(--line);background:radial-gradient(80% 120% at 100% 0%,#2a2168 0%,transparent 60%)}
+.gem h2{font-size:clamp(26px,3vw,38px);margin-bottom:6px}
+.gtop{display:flex;flex-wrap:wrap;gap:14px 36px;align-items:end;margin:14px 0 26px}
+.gtop .cd{font-size:clamp(48px,7vw,84px);font-weight:900;line-height:.9;color:var(--gold)}
+.gtop .cd span{font-size:22px;margin-left:4px}
+.gtop dl{margin:0;display:grid;grid-template-columns:auto auto;gap:4px 14px;font-size:15px}.gtop dt{color:var(--sub)}.gtop dd{margin:0;font-weight:700}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px)}
+.g2 h3{font-size:18px;margin-bottom:12px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin-bottom:8px;font-size:15px}
+.hb .t{height:22px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.hb b{text-align:right;white-space:nowrap}
+.vb{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:180px;border-bottom:1px solid var(--line)}
+.vb div{background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
+.vl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;font-size:12px;color:var(--sub);text-align:center;margin-top:4px}
+.nights{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.nights div{flex:1 1 110px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.nights div.pk{border-color:var(--gold)}
+.nights small{color:var(--sub);display:block;font-size:13px}.nights b{font-size:22px;color:var(--gold)}
+.gnote{font-size:13px;color:var(--sub);margin:16px 0 0}
+@media(max-width:760px){.g2{grid-template-columns:minmax(0,1fr)}.vl span:nth-child(even){visibility:hidden}}
+</style>
+<section class="band gem" id="gem"><div class="wrap">
+  <h2 data-i="gH">ふたご座流星群 2026 特集</h2>
+  <p class="lede" data-i="gP">1年でいちばん多く流れる流星群。今年は月明かりの影響が小さい好条件です。</p>
+  <div class="gtop"><div class="cd" id="gcd"></div><dl id="gdl"></dl></div>
+  <div class="g2">
+    <div><h3 id="gbH"></h3><div id="gbars"></div></div>
+    <div><h3 id="ghH"></h3><div class="vb" id="gvb"></div><div class="vl" id="gvl"></div><div class="nights" id="gn"></div></div>
+  </div>
+  <p class="gnote" id="gnote"></p>
+</div></section>
+
+<section class="band cal"><div class="wrap">
+  <h2 data-i="calH">これからの流星群</h2>
+  <p class="lede" data-i="calP">極大の夜の月明かりもあわせて表示。月が明るいと暗い流れ星が見えなくなります。</p>
+  <div class="cards" id="cards"></div>
+  <p class="cnote" data-i="calNote">ふたご座流星群の極大時刻は国立天文台の発表（12月14日23時ごろ）。ほかの日付と1時間あたりの最大数は、例年の目安です。</p>
+</div></section>
+
+<style>
+.tips{border-top:1px solid var(--line)}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px}
+.tg h3{font-size:17px;color:var(--gold);margin-bottom:4px}.tg p{margin:0;color:var(--sub)}
+footer{font-size:13px;color:var(--sub);border-top:1px solid var(--line)}
+</style>
+<section class="band tips"><div class="wrap">
+  <h2 data-i="tipH">たくさん見るコツ</h2>
+  <div class="tg">
+    <div><h3 data-i="t1h">街明かりから離れる</h3><p data-i="t1p">都心と高原では、見える数が5倍以上変わります。車で1時間走るだけで別世界です。</p></div>
+    <div><h3 data-i="t2h">目を15分ならす</h3><p data-i="t2p">スマホの画面を見ると目がリセットされます。暗さに慣れるまで待ちましょう。</p></div>
+    <div><h3 data-i="t3h">空全体をぼんやり見る</h3><p data-i="t3p">流れ星は放射点から四方に飛びます。一点を見つめず、寝転んで広く見るのがコツです。</p></div>
+    <div><h3 data-i="t4h">冬の夜は本気の防寒を</h3><p data-i="t4p">高原の12月は氷点下。車内で暖をとりながら、凍結した道にも注意してください。</p></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><a href="./" style="color:inherit;font-weight:700">← みえる予報 トップ / Mieru home</a></p>
+  <p data-i="foot1">天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。月・太陽・放射点の位置はページ内で計算。流れ星の数は目安で、実際の数を保証するものではありません。</p>
+</div></footer>
+
+<script>
+{
+const PLACES=[
+ {lat:35.6812,lng:139.7671,lm:3.4,ja:['東京（都心）','東京都','比較用。明るい流れ星だけ'],en:['Central Tokyo','Tokyo','For comparison; bright meteors only']},
+ {lat:35.4550,lng:139.6310,lm:3.8,ja:['横浜（みなとみらい）','神奈川県','比較用。海側の空がやや暗め'],en:['Yokohama Minatomirai','Kanagawa','For comparison; darker toward the sea']},
+ {lat:35.1350,lng:139.6150,lm:4.6,ja:['城ヶ島（三浦半島）','神奈川県','南の海側が暗い。都心から近め'],en:['Jogashima (Miura)','Kanagawa','Dark to the south over the sea']},
+ {lat:35.5420,lng:139.2420,lm:5.0,ja:['宮ヶ瀬湖','神奈川県','湖畔で空が広い'],en:['Lake Miyagase','Kanagawa','Wide sky over the lake']},
+ {lat:35.4300,lng:139.2200,lm:5.3,ice:1,ja:['ヤビツ峠（丹沢）','神奈川県','峠道。夜は真っ暗なので運転注意'],en:['Yabitsu Pass (Tanzawa)','Kanagawa','Narrow mountain road; very dark at night']},
+ {lat:35.1990,lng:139.0570,lm:5.2,ice:1,ja:['大観山（箱根）','神奈川県','芦ノ湖側の空が暗い'],en:['Mt. Daikan (Hakone)','Kanagawa','Darker over Lake Ashi']},
+ {lat:35.7890,lng:139.0480,lm:5.6,ice:1,ja:['奥多摩湖','東京都','都内でトップクラスの暗さ'],en:['Lake Okutama','Tokyo','Among the darkest skies in Tokyo']},
+ {lat:35.7280,lng:139.0330,lm:5.8,ice:1,ja:['都民の森（檜原村）','東京都','標高が高く空気が澄む'],en:['Tomin-no-Mori (Hinohara)','Tokyo','High and clear']},
+ {lat:36.0040,lng:139.1880,lm:5.4,ice:1,ja:['堂平山（ときがわ町）','埼玉県','天文台跡がある星の名所'],en:['Mt. Dodaira','Saitama','Famous stargazing hill with a former observatory']},
+ {lat:36.0330,lng:139.1080,lm:5.3,ice:1,ja:['美の山公園（秩父）','埼玉県','秩父盆地を見下ろす'],en:['Minoyama Park (Chichibu)','Saitama','Overlooks the Chichibu basin']},
+ {lat:35.5400,lng:140.4500,lm:5.0,ja:['九十九里浜','千葉県','東の海側の空が暗い'],en:['Kujukuri Beach','Chiba','Dark eastern sky over the ocean']},
+ {lat:35.7080,lng:140.8690,lm:5.2,ja:['犬吠埼（銚子）','千葉県','三方が海で空が広い'],en:['Cape Inubo (Choshi)','Chiba','Sea on three sides']},
+ {lat:35.1060,lng:140.1000,lm:5.6,ja:['大山千枚田（鴨川）','千葉県','房総の山あいの暗い空'],en:['Oyama Senmaida (Kamogawa)','Chiba','Dark hills of the Boso Peninsula']},
+ {lat:36.2250,lng:140.1000,lm:5.0,ice:1,ja:['筑波山','茨城県','関東平野を見下ろす'],en:['Mt. Tsukuba','Ibaraki','Overlooks the Kanto Plain']},
+ {lat:36.7700,lng:140.3500,lm:5.8,ja:['奥久慈（大子町）','茨城県','街明かりが少ない山里'],en:['Okukuji (Daigo)','Ibaraki','Quiet valley with few lights']},
+ {lat:36.5520,lng:139.1800,lm:6.0,ice:1,ja:['赤城山・大沼','群馬県','標高約1,300m。冬は厳しい寒さ'],en:['Mt. Akagi, Lake Onuma','Gunma','About 1,300 m up; bitterly cold in winter']},
+ {lat:36.4750,lng:138.8700,lm:5.9,ice:1,ja:['榛名湖','群馬県','湖畔から空が大きく開ける'],en:['Lake Haruna','Gunma','Open sky from the lakeshore']},
+ {lat:36.7800,lng:139.4300,lm:6.2,ice:1,ja:['戦場ヶ原（日光）','栃木県','高原の湿原で360度の空'],en:['Senjogahara (Nikko)','Tochigi','Highland marsh with a 360° sky']},
+ {lat:37.0700,lng:140.0300,lm:5.8,ice:1,ja:['那須高原','栃木県','宿が多く泊まりで行きやすい'],en:['Nasu Highlands','Tochigi','Plenty of places to stay']},
+ {lat:35.5017,lng:138.7686,lm:5.3,ja:['河口湖','山梨県','富士山と星を一緒に撮れる'],en:['Lake Kawaguchi','Yamanashi','Stars with Mt. Fuji in frame']},
+ {lat:35.4697,lng:138.5850,lm:6.0,ja:['本栖湖','山梨県','富士五湖でいちばん暗い'],en:['Lake Motosu','Yamanashi','Darkest of the Fuji Five Lakes']},
+ {lat:35.9200,lng:138.4300,lm:6.0,ice:1,ja:['清里高原','山梨県','八ヶ岳のふもとの高原'],en:['Kiyosato Highlands','Yamanashi','At the foot of the Yatsugatake range']},
+ {lat:35.9500,lng:138.4700,lm:6.3,ice:1,ja:['野辺山高原','長野県','電波望遠鏡で有名な星空の聖地'],en:['Nobeyama Highlands','Nagano','Famous radio-observatory skies']},
+ {lat:34.9500,lng:138.8400,lm:5.8,ice:1,ja:['達磨山（西伊豆）','静岡県','西の海側が真っ暗'],en:['Mt. Daruma (West Izu)','Shizuoka','Pitch-dark western sea']},
+ {lat:34.6050,lng:138.8450,lm:5.9,ja:['石廊崎（南伊豆）','静岡県','伊豆半島の南端'],en:['Cape Irozaki (South Izu)','Shizuoka','Southern tip of Izu']}
+];
+const ORIGINS=[
+ {lat:35.6812,lng:139.7671,ja:'東京駅',en:'Tokyo Station'},{lat:35.6896,lng:139.7006,ja:'新宿',en:'Shinjuku'},
+ {lat:35.4658,lng:139.6223,ja:'横浜',en:'Yokohama'},{lat:35.9064,lng:139.6239,ja:'さいたま（大宮）',en:'Saitama (Omiya)'},
+ {lat:35.6130,lng:140.1131,ja:'千葉',en:'Chiba'},{lat:35.6558,lng:139.3389,ja:'八王子',en:'Hachioji'},
+ {lat:36.5590,lng:139.8985,ja:'宇都宮',en:'Utsunomiya'},{lat:36.3228,lng:139.0127,ja:'高崎',en:'Takasaki'},{lat:36.3706,lng:140.4765,ja:'水戸',en:'Mito'}
+];
+function hav(a,b){const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+function driveMin(o,p){const km=hav(o,p)*1.35;return Math.round(km/(km<25?25:km<60?40:55)*60+10)}
+const J=(y,m,d,h=0)=>Date.UTC(y,m-1,d,h-9);
+// peak (JST), ZHR, radiant RA/Dec (deg), active window, decay widths before/after peak (days)
+const SHOWERS=[
+ {id:'gem',p:J(2026,12,14,23),z:150,ra:112,de:33,a:J(2026,12,4),b:J(2026,12,20),w1:2.5,w2:.9,exact:true,ja:'ふたご座流星群',en:'Geminids'},
+ {id:'urs',p:J(2026,12,22,22),z:10,ra:217,de:76,a:J(2026,12,17),b:J(2026,12,26),w1:1,w2:1,ja:'こぐま座流星群',en:'Ursids'},
+ {id:'qua',p:J(2027,1,4,6),z:110,ra:230,de:49,a:J(2026,12,28),b:J(2027,1,12),w1:.5,w2:.5,ja:'しぶんぎ座流星群',en:'Quadrantids'},
+ {id:'lyr',p:J(2027,4,23,3),z:18,ra:271,de:34,a:J(2027,4,14),b:J(2027,4,30),w1:1,w2:1,ja:'4月こと座流星群',en:'Lyrids'},
+ {id:'eta',p:J(2027,5,6,4),z:50,ra:338,de:-1,a:J(2027,4,19),b:J(2027,5,28),w1:4,w2:4,ja:'みずがめ座η流星群',en:'Eta Aquariids'},
+ {id:'per',p:J(2027,8,13,3),z:100,ra:48,de:58,a:J(2027,7,17),b:J(2027,8,24),w1:2.5,w2:1.2,ja:'ペルセウス座流星群',en:'Perseids'},
+ {id:'ori',p:J(2027,10,22,3),z:20,ra:95,de:16,a:J(2027,10,2),b:J(2027,11,7),w1:3,w2:3,ja:'オリオン座流星群',en:'Orionids'},
+ {id:'leo',p:J(2027,11,18,3),z:15,ra:152,de:22,a:J(2027,11,6),b:J(2027,11,30),w1:1.5,w2:1.5,ja:'しし座流星群',en:'Leonids'}
+];
+const T={
+ ja:{brand:'流れ星みえる？',days:['今夜','明日の夜','あさっての夜'],dayQ:['今夜、流れ星は見える？','明日の夜、流れ星は見える？','あさっての夜、流れ星は見える？'],perH:'1時間に最大',unit:'個',
+  v:['たくさん見えそう','ゆっくり待てば見えそう','今夜は見えにくそう'],best:(n,h)=>`いちばん見えるのは ${n}（${h}時ごろ）`,bestT:h=>`ベスト ${h}:00`,tot:n=>`一晩で約${n}個`,perHr:'個／時',
+  moon:(p,s)=>`今夜の月：明るさ${p}%${s}`,mset:t=>`、月の入り ${t}`,mrise:t=>`、月の出 ${t}`,dark:['都会の空','郊外の空','暗い空','とても暗い空'],route:'ルート案内',
+  sample:'※ このプレビューではサンプルの雲データを表示しています（月・放射点・流星群の計算は本物です）。公開サイトでは最新予報に自動更新されます。',live:t=>`最新予報（${t} 更新）`,
+  boardH:'場所別 今夜見える流れ星の数',boardP:'雲の量・空の暗さ・月明かり・放射点の高さから、1時間に見えそうな数を計算しています（18時〜翌5時）。',
+  from:'出発地',limL:'車での移動時間',lims:['すべて','1時間以内','2時間以内','3時間以内'],recT:'今夜のおすすめ',nearT:'1時間半以内でいちばん',
+  dur:m=>m<60?`${m}分`:`${Math.floor(m/60)}時間${m%60?(m%60)+'分':''}`,drive:s=>`車で約${s}`,recN:n=>`1時間に約<b>${n}</b>個`,hRec:(n,d,c)=>`おすすめ：${n}（車で約${d}、1時間に約${c}個）`,iceT:'冬は路面凍結・チェーン規制に注意',noneIn:'この時間内に候補がありません。条件をゆるめてください。',
+  gH:'ふたご座流星群 2026 特集',gP:'1年でいちばん多く流れる流星群。今年は月明かりの影響が小さい好条件です。',gCd:n=>n>0?`あと${n}<span>日</span>`:(n===0?'今夜<span>極大</span>':'活動中'),
+  gDl:(mp,mt)=>[['極大','12月14日（月）23時ごろ'],['見ごろ','14日の夜〜15日の明け方'],['月',`輝面${mp}%・${mt}ごろに沈む`],['活動期間','12月4日〜20日ごろ']],
+  gbH:'極大の夜、晴れたら1時間に何個？',ghH:n=>`${n}：時間ごとの予想（晴れた場合）`,gN:d=>`${d}の夜`,gNoteC:'極大の夜の天気は3日前から予報に反映します。今は「晴れた場合」の数です。数は最も多い時間帯の目安です。',gNoteF:'極大の夜まで3日を切ったので、雲の予報を反映した数です。',
+  calH:'これからの流星群',calP:'極大の夜の月明かりもあわせて表示。月が明るいと暗い流れ星が見えなくなります。',calNote:'ふたご座流星群の極大時刻は国立天文台の発表（12月14日23時ごろ）。ほかの日付と1時間あたりの最大数は、例年の目安です。',
+  peak:(d,ex)=>`極大 ${d}${ex?'':'ごろ'}`,zhr:'最大（理想条件）',zu:z=>`1時間に約${z}個`,mAt:'極大の夜の月',cond:['好条件','月明かりに注意','月明かりが強い'],cd:n=>n<=0?'活動中':`極大まであと${n}日`,active:'活動中',
+  tipH:'たくさん見るコツ',t1h:'街明かりから離れる',t1p:'都心と高原では、見える数が5倍以上変わります。車で1時間走るだけで別世界です。',t2h:'目を15分ならす',t2p:'スマホの画面を見ると目がリセットされます。暗さに慣れるまで待ちましょう。',t3h:'空全体をぼんやり見る',t3p:'流れ星は放射点から四方に飛びます。一点を見つめず、寝転んで広く見るのがコツです。',t4h:'冬の夜は本気の防寒を',t4p:'高原の12月は氷点下。車内で暖をとりながら、凍結した道にも注意してください。',
+  foot1:'天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。月・太陽・放射点の位置はページ内で計算。流れ星の数は目安で、実際の数を保証するものではありません。'},
+ en:{brand:'Meteor Watch',days:['Tonight','Tomorrow night','Night after'],dayQ:['Can you see shooting stars tonight?','Shooting stars tomorrow night','Shooting stars, the night after'],perH:'Up to',unit:'per hour',
+  v:['A good night for meteors','Worth a patient look','A poor night'],best:(n,h)=>`Best place: ${n}, around ${h}:00`,bestT:h=>`Best ${h}:00`,tot:n=>`About ${n} all night`,perHr:'/hr',
+  moon:(p,s)=>`Moon tonight: ${p}% lit${s}`,mset:t=>`, sets ${t}`,mrise:t=>`, rises ${t}`,dark:['City sky','Suburban sky','Dark sky','Very dark sky'],route:'Directions',
+  sample:'Preview shows sample cloud data (moon, radiant and shower calculations are real). The live site refreshes with the latest forecast.',live:t=>`Latest forecast (updated ${t})`,
+  boardH:'Meteors you could see tonight, by place',boardP:'Hourly estimate from cloud cover, sky darkness, moonlight and radiant height (18:00–5:00).',
+  from:'Starting from',limL:'Driving time',lims:['Any','Within 1 h','Within 2 h','Within 3 h'],recT:'Tonight’s pick',nearT:'Best within 1.5 h',
+  dur:m=>m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+(m%60)+' min':''}`,drive:s=>`About ${s} by car`,recN:n=>`About <b>${n}</b> per hour`,hRec:(n,d,c)=>`Pick: ${n} (about ${d} by car, ~${c}/hr)`,iceT:'Icy roads and chain rules in winter',noneIn:'No places within this time. Try a longer drive.',
+  gH:'Geminids 2026',gP:'The year’s richest meteor shower, and this year the moon stays out of the way.',gCd:n=>n>0?`${n}<span>days to go</span>`:(n===0?'Peak<span>tonight</span>':'Active'),
+  gDl:(mp,mt)=>[['Peak','Mon Dec 14, about 23:00'],['Best viewing','Night of 14th to dawn 15th'],['Moon',`${mp}% lit, sets about ${mt}`],['Active','About Dec 4–20']],
+  gbH:'Peak night: meteors per hour under clear skies',ghH:n=>`${n}: hour by hour (clear sky)`,gN:d=>`Night of ${d}`,gNoteC:'Cloud forecasts for peak night appear 3 days ahead. Until then, counts assume clear skies and show the best hour.',gNoteF:'Peak night is within 3 days, so these counts include the cloud forecast.',
+  calH:'Upcoming meteor showers',calP:'Moonlight on peak night is shown too: a bright moon hides fainter meteors.',calNote:'Geminid peak time from the National Astronomical Observatory of Japan (Dec 14, about 23:00 JST). Other dates and peak rates are typical values.',
+  peak:(d,ex)=>`Peak ${ex?'':'about '}${d}`,zhr:'Peak rate (ideal sky)',zu:z=>`~${z}/hr`,mAt:'Moon on peak night',cond:['Good','Some moonlight','Bright moon'],cd:n=>n<=0?'Active now':`${n} days to peak`,active:'Active',
+  tipH:'Tips for seeing more',t1h:'Get away from city lights',t1p:'A dark highland can show five times more meteors than central Tokyo. An hour’s drive changes everything.',t2h:'Give your eyes 15 minutes',t2p:'A glance at your phone resets your night vision. Wait until you adapt.',t3h:'Watch the whole sky',t3p:'Meteors fly out in every direction from the radiant. Lie back and take in a wide view.',t4h:'Dress for real cold',t4p:'Highlands drop below freezing in December. Warm up in the car, and watch for icy roads.',
+  foot1:'Weather data: MET Norway (Norwegian Meteorological Institute, CC BY 4.0). Moon, sun and radiant positions are calculated in the page. Meteor counts are estimates, not a guarantee.'}
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+let lang='ja',day=0,org=0,lim=0,data=null,sample=true,updated='';
+try{org=+(localStorage.getItem('meteor-org')||0)||0}catch(e){}
+try{lang=localStorage.getItem('meteor-lang')||(navigator.language.startsWith('ja')?'ja':'en')}catch(e){lang=navigator.language.startsWith('ja')?'ja':'en'}
+
+// Astronomy (after SunCalc, V. Agafonkin, BSD)
+const RAD=Math.PI/180,E=RAD*23.4397;
+const toDays=ms=>ms/864e5-.5+2440588-2451545;
+const raOf=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(E)-Math.tan(b)*Math.sin(E),Math.cos(l));
+const decOf=(l,b)=>Math.asin(Math.sin(b)*Math.cos(E)+Math.cos(b)*Math.sin(E)*Math.sin(l));
+const sid=(d,lng)=>RAD*(280.16+360.9856235*d)+RAD*lng;
+const altOf=(H,phi,dec)=>Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+function sunC(d){const M=RAD*(357.5291+.98560028*d),C=RAD*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M)),L=M+C+RAD*102.9372+Math.PI;return{ra:raOf(L,0),dec:decOf(L,0)}}
+function moonC(d){const L=RAD*(218.316+13.176396*d),M=RAD*(134.963+13.064993*d),F=RAD*(93.272+13.22935*d),l=L+RAD*6.289*Math.sin(M),b=RAD*5.128*Math.sin(F);return{ra:raOf(l,b),dec:decOf(l,b),dist:385001-20905*Math.cos(M)}}
+function sky(ms,lat,lng){const d=toDays(ms),phi=RAD*lat,st=sid(d,lng),m=moonC(d),s=sunC(d);
+  const pa=Math.acos(Math.sin(s.dec)*Math.sin(m.dec)+Math.cos(s.dec)*Math.cos(m.dec)*Math.cos(s.ra-m.ra)),SD=149598000;
+  const inc=Math.atan2(SD*Math.sin(pa),m.dist-SD*Math.cos(pa));
+  const ang=Math.atan2(Math.cos(s.dec)*Math.sin(s.ra-m.ra),Math.sin(s.dec)*Math.cos(m.dec)-Math.cos(s.dec)*Math.sin(m.dec)*Math.cos(s.ra-m.ra));
+  return{st,phi,salt:altOf(st-s.ra,phi,s.dec)/RAD,malt:altOf(st-m.ra,phi,m.dec)/RAD,frac:(1+Math.cos(inc))/2,phase:.5+.5*inc*(ang<0?-1:1)/Math.PI}}
+const J0=(()=>{const j=new Date(Date.now()+9*36e5);return Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate())-9*36e5})();
+const tms=t=>J0+t*36e5;
+const fmtJ=ms=>{const j=new Date(ms+9*36e5);return j.getUTCHours()+':'+String(j.getUTCMinutes()).padStart(2,'0')};
+const fmtD=ms=>{const j=new Date(ms+9*36e5);return lang==='ja'?`${j.getUTCMonth()+1}月${j.getUTCDate()}日`:j.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})};
+function moonPath(p,r){const wax=p<.5,c=Math.cos(2*Math.PI*p),rx=Math.abs(c)*r;
+  return `M0 ${-r}A${r} ${r} 0 0 ${wax?1:0} 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${c>0?(wax?0:1):(wax?1:0)} 0 ${-r}Z`}
+
+function zhrAt(sh,ms){if(ms<sh.a||ms>sh.b)return 0;const dd=(ms-sh.p)/864e5;return sh.z*Math.exp(-Math.abs(dd)/(dd<0?sh.w1:sh.w2))}
+const NH=[18,19,20,21,22,23,24,25,26,27,28,29];
+function rate(i,t,clear){
+  const p=PLACES[i],ms=tms(t+.5),s=sky(ms,p.lat,p.lng);
+  if(s.salt>-6)return 0;
+  let lm=p.lm;
+  if(s.salt>-15)lm-=(s.salt+15)/9*2.5;
+  if(s.malt>0)lm-=2*s.frac*Math.sqrt(Math.sin(s.malt*RAD))*(p.lm/6.3);
+  lm=cl(lm,1.5,6.5);
+  const pf=Math.pow(2.2,-(6.5-lm));
+  let hr=0;for(const sh of SHOWERS){const z=zhrAt(sh,ms);if(!z)continue;const a=altOf(s.st-sh.ra*RAD,s.phi,sh.de*RAD);if(a>0)hr+=z*Math.sin(a)}
+  const k=NH.indexOf(t%24<12?t%24+24:t%24);
+  hr+=7*(.55+.65*Math.max(0,k)/11);
+  const cc=clear?0:(data[i].cc[t]??50)/100;
+  return hr*pf*Math.pow(1-cc,1.3);
+}
+function nightStats(i,d,clear){const hrs=NH.map(h=>({h:h%24,r:rate(i,d*24+h,clear)}));const top=[...hrs].sort((a,b)=>b.r-a.r);
+  return{hrs,best:top[0],peak:top[0].r,total:hrs.reduce((a,x)=>a+x.r,0)}}
+const fmtN=r=>r>=10?Math.round(r):r>=1?r.toFixed(1).replace(/\.0$/,''):r>=.05?r.toFixed(1):'0';
+
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeSample(){
+  return PLACES.map((p,i)=>{const r=rng(i*53+11),o={cc:[]};
+    const mt=p.lat>36.4&&p.lng<139.6;const base=[mt?60:12,94,mt?45:30,25];
+    for(let t=0;t<96;t++){const d=Math.floor(t/24);let c=base[d]+(r()-.5)*30;o.cc.push(Math.round(cl(c,0,100)))}
+    return o});
+}
+async function loadJSON(name,J0x){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+  const r=await fetch('data/'+name+'.json',{cache:'no-cache',signal:ctl.signal});clearTimeout(tm);if(!r.ok)throw new Error(r.status);
+  const j=await r.json(),off=Math.max(0,Math.round((J0x-Date.parse(j.t0))/36e5));
+  const sh=a=>{const s=a.slice(off);while(s.length<96)s.push(s[s.length-1]??0);return s};
+  const u=new Date(Date.parse(j.updated)+9*36e5);
+  return{points:j.points.map(p=>Object.fromEntries(Object.entries(p).map(([k,v])=>[k,sh(v)]))),updated:u.getUTCHours()+':'+String(u.getUTCMinutes()).padStart(2,'0')};
+}
+async function load(){
+  try{const d=await loadJSON('meteor',J0);if(d.points.length!==PLACES.length)throw new Error('len');
+    data=d.points.map(x=>({cc:x.cc}));sample=false;updated=d.updated;
+  }catch(e){data=makeSample();sample=true}
+  render();
+}
+
+// sky picture: fixed stars, meteor count follows best rate
+const R0=rng(42);
+$('#stars').innerHTML=Array.from({length:150},()=>`<circle cx="${(R0()*1200).toFixed(0)}" cy="${(R0()*380).toFixed(0)}" r="${(R0()*1.4+.3).toFixed(2)}" opacity="${(R0()*.7+.3).toFixed(2)}"/>`).join('');
+function drawMets(n){const r=rng(7);const k=Math.max(1,Math.min(9,Math.round(Math.log2(n+1)*2)));
+  $('#mets').innerHTML=Array.from({length:k},(_,i)=>{const x=200+r()*900,y=20+r()*160,dx=-(120+r()*120),dy=60+r()*70;
+    return `<line class="met" x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x+dx).toFixed(0)}" y2="${(y+dy).toFixed(0)}" style="animation-delay:${(i*5/k+r()).toFixed(2)}s"/>`}).join('')}
+
+function dateLabel(d){const j=new Date(J0+d*864e5+9*36e5);return lang==='ja'?`${j.getUTCMonth()+1}/${j.getUTCDate()}`:j.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}
+function render(){
+  const L=T[lang];document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=L[el.dataset.i];if(typeof v==='string')el.textContent=v});
+  $('#l-ja').setAttribute('aria-pressed',lang==='ja');$('#l-en').setAttribute('aria-pressed',lang==='en');
+  document.title=lang==='ja'?'流れ星みえる？ 今夜の流れ星予報':'Meteor Watch: Japan Shooting Star Forecast';
+  $('#tabs').innerHTML=L.days.map((n,d)=>`<button role="tab" data-d="${d}" aria-selected="${d===day}">${esc(n)} ${esc(dateLabel(d))}</button>`).join('');
+  $('#h1').textContent=L.dayQ[day];
+  renderCal(L);
+  if(!data)return;
+  const O=ORIGINS[org]||ORIGINS[0];
+  $('#org').innerHTML=ORIGINS.map((o,i)=>`<option value="${i}"${i===org?' selected':''}>${esc(o[lang])}</option>`).join('');
+  $('#lim').innerHTML=L.lims.map((n,i)=>`<button data-l="${i}" aria-pressed="${i===lim}">${esc(n)}</button>`).join('');
+  const all=PLACES.map((p,i)=>({p,i,dm:driveMin(O,p),...nightStats(i,day)}));
+  const val=r=>r.peak/(1+Math.max(0,r.dm/60-.75)*.45);
+  const rec=[...all].sort((a,b)=>val(b)-val(a))[0];
+  const near=all.filter(r=>r.dm<=100).sort((a,b)=>b.peak-a.peak)[0];
+  const top=rec;
+  $('#big').textContent=fmtN(rec.peak);$('#verdict').textContent=L.v[rec.peak>=20?0:rec.peak>=4?1:2];
+  $('#best').textContent=L.hRec(rec.p[lang][0],L.dur(rec.dm),fmtN(rec.peak));
+  const m=sky(tms(day*24+21),35.68,139.77);let rs='',prev=sky(tms(day*24+18),35.68,139.77).malt;
+  for(let mm=18*60+10;mm<=30*60;mm+=10){const a=sky(J0+(day*1440+mm)*6e4,35.68,139.77).malt;if(prev>0&&a<=0){rs=L.mset(fmtJ(J0+(day*1440+mm)*6e4));break}if(prev<=0&&a>0){rs=L.mrise(fmtJ(J0+(day*1440+mm)*6e4));break}prev=a}
+  $('#moonl').textContent=L.moon(Math.round(m.frac*100),rs);
+  $('#note').textContent=sample?L.sample:L.live(updated);
+  drawMets(top.peak);
+  const route=p=>`https://www.google.com/maps/dir/?api=1&origin=${O.lat},${O.lng}&destination=${p.lat},${p.lng}&travelmode=driving`;
+  const card=(r,t,alt)=>`<div class="rc${alt?' alt':''}"><small>${esc(t)} · ${esc(dateLabel(day))}</small><h3>${esc(r.p[lang][0])}</h3>
+    <p>${esc(L.drive(L.dur(r.dm)))} · ${L.recN(esc(fmtN(r.peak)))} · ${esc(L.bestT(r.best.h))}</p>${r.p.ice?`<span class="ice">${esc(L.iceT)}</span><br>`:''}
+    <a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a></div>`;
+  $('#rec').innerHTML=card(rec,L.recT)+(near&&near!==rec?card(near,L.nearT,1):'');
+  const cap=[1e9,60,120,180][lim];
+  const rows=all.filter(r=>r.dm<=cap).sort((a,b)=>b.peak-a.peak);
+  const mx=Math.max(1,...rows.map(r=>r.peak));
+  $('#pl').innerHTML=rows.length?rows.map((r,k)=>{const [n,a,memo]=r.p[lang],dk=r.p.lm<4?0:r.p.lm<5.2?1:r.p.lm<6?2:3;
+    return `<li class="pc"><div class="rk">${k+1}</div>
+    <div class="main"><h3>${esc(n)}<span class="dk">${esc(L.dark[dk])}</span></h3><p class="meta">${esc(a)} · ${esc(L.drive(L.dur(r.dm)))} · ${esc(L.tot(Math.round(r.total)))}<br>${esc(memo)}${r.p.ice?` · <span class="ice">${esc(L.iceT)}</span>`:''}</p>
+      <div class="hours">${r.hrs.map(x=>`<div style="opacity:${(.05+.95*x.r/mx).toFixed(2)}" title="${x.h}:00 ${fmtN(x.r)}"></div>`).join('')}</div>
+      <div class="hlab">${r.hrs.map(x=>`<span>${x.h}</span>`).join('')}</div>
+      <div class="acts"><a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a></div></div>
+    <div class="pct"><b>${fmtN(r.peak)}</b><span>${esc(L.perHr)}</span><small>${esc(L.bestT(r.best.h))}</small></div></li>`}).join(''):`<li class="pc"><div></div><p class="main">${esc(L.noneIn)}</p></li>`;
+  renderGem(L,O,all);
+}
+const GEM=SHOWERS[0];
+function renderGem(L,O,all){
+  const sec=$('#gem');if(Date.now()>GEM.b){sec.hidden=true;return}
+  const dG=Math.round((J(2026,12,14)-J0)/864e5),fc=dG<=2&&!sample;
+  $('#gcd').innerHTML=L.gCd(dG);
+  let mt='--',pv=sky(J(2026,12,14,16),35.68,139.77).malt;
+  for(let mm=16*60+10;mm<=26*60;mm+=10){const ms=J(2026,12,14)+mm*6e4,a=sky(ms,35.68,139.77).malt;if(pv>0&&a<=0){mt=fmtJ(ms);break}pv=a}
+  const mp=Math.round(sky(J(2026,12,14,21),35.68,139.77).frac*100);
+  $('#gdl').innerHTML=L.gDl(mp,mt).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const gs=all.map(r=>({...r,g:nightStats(r.i,dG,!fc)}));
+  const val=r=>r.g.peak/(1+Math.max(0,r.dm/60-.75)*.45);
+  const byVal=[...gs].sort((a,b)=>val(b)-val(a));
+  const pick=byVal[0],picks=[...byVal.slice(0,4)];
+  const city=gs.find(r=>r.i===0);if(!picks.includes(city))picks.push(city);
+  picks.sort((a,b)=>b.g.peak-a.g.peak);
+  const gm=Math.max(1,...picks.map(r=>r.g.peak));
+  $('#gbH').textContent=L.gbH;
+  $('#gbars').innerHTML=picks.map(r=>`<div class="hb"><span>${esc(r.p[lang][0])}<br><small style="color:var(--sub)">${esc(L.dur(r.dm))}</small></span><div class="t"><i style="width:${(100*r.g.peak/gm).toFixed(1)}%"></i></div><b>${esc(fmtN(r.g.peak))}${esc(L.perHr)}</b></div>`).join('');
+  $('#ghH').textContent=L.ghH(pick.p[lang][0]);
+  const hm=Math.max(1,pick.g.peak);
+  $('#gvb').innerHTML=pick.g.hrs.map(x=>`<div style="height:${(100*x.r/hm).toFixed(1)}%" title="${x.h}:00 ${fmtN(x.r)}"></div>`).join('');
+  $('#gvl').innerHTML=pick.g.hrs.map(x=>`<span>${x.h}</span>`).join('');
+  $('#gn').innerHTML=[-2,-1,0,1].map(o=>{const s=nightStats(pick.i,dG+o,!(dG+o<=2&&!sample));const j=new Date(J(2026,12,14)+o*864e5+9*36e5);
+    const dl=lang==='ja'?`${j.getUTCMonth()+1}/${j.getUTCDate()}`:j.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+    return `<div class="${o===0?'pk':''}"><small>${esc(L.gN(dl))}</small><b>${esc(fmtN(s.peak))}</b> ${esc(L.perHr)}</div>`}).join('');
+  $('#gnote').textContent=fc?L.gNoteF:L.gNoteC;
+}
+function renderCal(L){
+  const now=Date.now();
+  $('#cards').innerHTML=SHOWERS.filter(s=>s.b>now).slice(0,6).map(s=>{
+    const m=sky(s.p,35.68,139.77),dark=m.malt>0?m.frac:m.frac*.3;
+    const ci=dark<.3?0:dark<.6?1:2,days=Math.ceil((s.p-now)/864e5),act=now>=s.a;
+    return `<div class="sh${act?' act':''}"><div><h3>${esc(s[lang])}</h3><p class="dt">${esc(L.peak(fmtD(s.p)+(s.exact?' '+fmtJ(s.p):''),s.exact))}</p></div>
+      <svg viewBox="-28 -28 56 56" aria-label="${esc(L.mAt)}"><circle r="24" fill="#2a3560"/><path d="${moonPath(m.phase,24)}" fill="#fff3c4"/></svg>
+      <div class="cd">${esc(L.cd(days))}</div>
+      <div class="zh"><span>${esc(L.zhr)}<br><b>${esc(L.zu(s.z))}</b></span><span style="text-align:right">${esc(L.mAt)}<br><b>${esc(L.cond[ci])}</b></span></div></div>`}).join('');
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;render()});
+$('#org').addEventListener('change',e=>{org=+e.target.value;try{localStorage.setItem('meteor-org',org)}catch(x){}render()});
+$('#lim').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lim=+b.dataset.l;render()});
+function setLang(l){lang=l;try{localStorage.setItem('meteor-lang',l)}catch(e){}render()}
+$('#l-ja').addEventListener('click',()=>setLang('ja'));$('#l-en').addEventListener('click',()=>setLang('en'));
+render();load();
+}
+</script>
+</body>
+</html>

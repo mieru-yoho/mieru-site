@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虹みえる？ Rainbow Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful but useful "look up now" alert, bilingual
+   IDEA: a weather-station board that tells you which way to turn and when
+   PICTURE: a wide after-rain sky where the bow brightens with the day's best chance
+   COLOUR and TYPE: washed slate-blue sky, white, the spectrum as the only accent; Zen Kaku Gothic New
+   LAYOUT: scene + big chance, day tabs, ranked places with compass + hourly strip, how-to diagram, footer */
+:root{color-scheme:light dark;--bg:#eef3f8;--ink:#152033;--sub:#4e5d73;--card:#fff;--line:#d6e0eb;--blue:#3c5fd1;--sk1:#7f97b6;--sk2:#dfe8f2;--hill:#47607d;--rain:#8ea3bf}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1420;--ink:#e8eef7;--sub:#9fb0c6;--card:#152132;--line:#26364c;--blue:#8aa6ff;--sk1:#1b2a40;--sk2:#34465f;--hill:#111d2c;--rain:#5d708c}}
+:root[data-theme=dark]{--bg:#0d1420;--ink:#e8eef7;--sub:#9fb0c6;--card:#152132;--line:#26364c;--blue:#8aa6ff;--sk1:#1b2a40;--sk2:#34465f;--hill:#111d2c;--rain:#5d708c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+button,a.btn{font:inherit;min-height:44px;border-radius:999px;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.spec{background:linear-gradient(90deg,#e8463a,#f39a2b,#f2d33a,#4cb050,#3b8fd9,#4a4fc4,#8a4fc4)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(5vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
+.logo{font-weight:900;font-size:20px;display:flex;align-items:center;gap:8px}
+.logo i{width:28px;height:14px;border-radius:28px 28px 0 0}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;color:var(--sub);padding:0 16px;min-height:38px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="logo"><i class="spec"></i><span data-i="brand">虹みえる？</span></div>
+  <div class="lang" role="group" aria-label="Language"><button id="l-ja" aria-pressed="true">日本語</button><button id="l-en" aria-pressed="false">English</button></div>
+</header>
+
+<style>
+.hero{position:relative;background:linear-gradient(var(--sk1),var(--sk2))}
+.scene{position:relative;height:clamp(240px,38vw,420px)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+#bow{transition:opacity .9s ease}
+.htxt{position:absolute;left:max(5vw,16px);top:clamp(20px,4vw,56px);max-width:460px}
+.htxt h1{font-size:clamp(26px,3.4vw,44px);font-weight:900}
+.odds{display:flex;align-items:baseline;gap:6px;margin:10px 0 4px}
+.odds b{font-size:clamp(64px,9vw,120px);font-weight:900;line-height:.9}
+.odds span{font-size:28px;font-weight:700}
+.verdict{font-weight:700;font-size:19px;margin:0}.best{margin:4px 0 0}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+@media(max-width:700px){.htxt{position:static;padding:20px max(5vw,16px) 6px;max-width:none}.scene{height:200px}}
+</style>
+<section class="hero" aria-labelledby="h1">
+  <div class="htxt">
+    <h1 id="h1" data-i="heroQ">今日、虹は見える？</h1>
+    <div class="odds"><b id="big">--</b><span>%</span></div>
+    <p class="verdict" id="verdict"></p><p class="best" id="best"></p><p class="note" id="note"></p>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice">
+      <g stroke="var(--rain)" stroke-width="3" opacity=".55">
+        <path d="M120 60 l-30 260 M170 70 l-30 250 M220 50 l-30 270 M270 80 l-30 240 M320 60 l-30 260 M1010 70 l-30 250 M1060 55 l-30 265 M1110 80 l-30 240"/>
+      </g>
+      <g id="bow" fill="none" stroke-width="16" opacity=".8">
+        <path d="M260 420 A400 400 0 0 1 1060 420" stroke="#e8463a"/><path d="M276 420 A384 384 0 0 1 1044 420" stroke="#f39a2b"/>
+        <path d="M292 420 A368 368 0 0 1 1028 420" stroke="#f2d33a"/><path d="M308 420 A352 352 0 0 1 1012 420" stroke="#4cb050"/>
+        <path d="M324 420 A336 336 0 0 1 996 420" stroke="#3b8fd9"/><path d="M340 420 A320 320 0 0 1 980 420" stroke="#4a4fc4"/>
+        <path d="M356 420 A304 304 0 0 1 964 420" stroke="#8a4fc4"/>
+      </g>
+      <path d="M0 420 L0 340 C160 310 300 350 450 330 C620 306 760 356 920 336 C1040 320 1120 318 1200 330 L1200 420Z" fill="var(--hill)"/>
+    </svg>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+.board h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+.lede{color:var(--sub);margin:0 0 18px}
+ol.pl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pc{display:grid;grid-template-columns:44px minmax(0,1fr) 128px;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rk{font-weight:900;font-size:26px;color:var(--sub);text-align:center}
+.pc h3{font-size:19px}.meta{margin:2px 0 8px;color:var(--sub);font-size:14px}
+.dir{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:15px}
+.dir svg{width:52px;height:52px;flex:none}
+.dir b{font-size:17px}
+.hours{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px}
+.hours div{height:28px;border-radius:5px;background:var(--blue)}
+.hlab{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;font-size:12px;color:var(--sub);text-align:center;margin-top:3px}
+.pct{text-align:right}.pct b{font-size:44px;font-weight:900;line-height:1}.pct span{font-weight:700}
+.pct small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;margin-top:4px}
+.bar{height:7px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%}
+@media(max-width:600px){.pc{grid-template-columns:28px minmax(0,1fr);gap:10px}.rk{font-size:20px}.pct{grid-column:2;grid-row:1;justify-self:end}.pc .main{grid-column:1/-1}.hlab span:nth-child(even){visibility:hidden}}
+</style>
+<main class="band board"><div class="wrap">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <h2 data-i="boardH">場所別 虹チャンス</h2>
+  <p class="lede" data-i="boardP">太陽の位置と、まわり15kmの雨雲を1時間ごとにチェック。どの方角の空を見ればいいかも出します（5時〜19時）。</p>
+  <ol class="pl" id="pl"></ol>
+</div></main>
+
+<style>
+.how{background:var(--card);border-top:1px solid var(--line)}
+.how h2{font-size:26px;margin-bottom:16px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center}
+.dia{position:relative;min-height:260px}.dia svg{position:absolute;inset:0;width:100%;height:100%}
+.dia text{font:600 15px "Zen Kaku Gothic New",sans-serif;fill:var(--ink)}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.rules h3{font-size:17px;margin-bottom:2px}.rules p{margin:0;color:var(--sub)}
+@media(max-width:700px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:13px;color:var(--sub)}
+</style>
+<section class="band how"><div class="wrap">
+  <h2 data-i="howH">虹が出るしくみと見つけ方</h2>
+  <div class="hgrid">
+    <div class="dia" aria-hidden="true">
+      <svg viewBox="0 0 520 260" preserveAspectRatio="xMidYMid meet">
+        <circle cx="40" cy="70" r="24" fill="#f2c83a"/>
+        <line x1="60" y1="82" x2="250" y2="200" stroke="#f2c83a" stroke-width="3" stroke-dasharray="6 6"/>
+        <circle cx="250" cy="210" r="12" fill="var(--ink)"/><rect x="242" y="222" width="16" height="30" rx="6" fill="var(--ink)"/>
+        <line x1="250" y1="206" x2="470" y2="70" stroke="var(--sub)" stroke-width="2"/>
+        <line x1="250" y1="206" x2="500" y2="248" stroke="var(--sub)" stroke-width="2" stroke-dasharray="4 5"/>
+        <g stroke="var(--rain)" stroke-width="3"><path d="M440 40 l-12 110 M465 50 l-12 110 M490 40 l-12 110"/></g>
+        <path d="M330 196 A86 86 0 0 0 322 160" fill="none" stroke="#e8463a" stroke-width="3"/>
+        <text x="340" y="188">42°</text>
+        <text x="10" y="120" data-i="dSun">太陽</text><text x="210" y="160" data-i="dYou">あなた</text><text x="400" y="180" data-i="dRain">雨のカーテン</text>
+      </svg>
+    </div>
+    <ul class="rules">
+      <li><h3 data-i="r1h">太陽を背にする</h3><p data-i="r1p">虹は必ず太陽の反対側に出ます。朝は西の空、夕方は東の空を見てください。</p></li>
+      <li><h3 data-i="r2h">太陽が低い朝夕がねらい目</h3><p data-i="r2p">太陽の高さが42°を超えると、虹は地平線の下に隠れます。夏の昼間はほぼ見えません。</p></li>
+      <li><h3 data-i="r3h">自分は晴れ、向こうは雨</h3><p data-i="r3p">通り雨のあと、自分のいる場所に日が差し、反対側に雨雲が残っているときがチャンスです。</p></li>
+    </ul>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><a href="./" style="color:inherit;font-weight:700">← みえる予報 トップ / Mieru home</a></p>
+  <p data-i="foot1">天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。太陽の位置はページ内で計算しています。虹チャンスは条件のそろいやすさを示す目安で、確率を保証するものではありません。</p>
+</div></footer>
+
+<script>
+{
+const PLACES=[
+ {lat:35.6812,lng:139.7671,ja:['東京（都心）','東京都'],en:['Central Tokyo','Tokyo']},
+ {lat:35.4437,lng:139.6380,ja:['横浜','神奈川県'],en:['Yokohama','Kanagawa']},
+ {lat:35.8617,lng:139.6455,ja:['さいたま','埼玉県'],en:['Saitama','Saitama']},
+ {lat:35.6074,lng:140.1065,ja:['千葉','千葉県'],en:['Chiba','Chiba']},
+ {lat:35.2324,lng:139.1069,ja:['箱根','神奈川県'],en:['Hakone','Kanagawa']},
+ {lat:35.5017,lng:138.7686,ja:['河口湖','山梨県'],en:['Lake Kawaguchi','Yamanashi']},
+ {lat:36.7199,lng:139.6982,ja:['日光','栃木県'],en:['Nikko','Tochigi']},
+ {lat:35.0116,lng:135.7681,ja:['京都','京都府'],en:['Kyoto','Kyoto']},
+ {lat:34.6937,lng:135.5023,ja:['大阪','大阪府'],en:['Osaka','Osaka']},
+ {lat:43.0618,lng:141.3545,ja:['札幌','北海道'],en:['Sapporo','Hokkaido']},
+ {lat:33.5902,lng:130.4017,ja:['福岡','福岡県'],en:['Fukuoka','Fukuoka']},
+ {lat:26.2124,lng:127.6809,ja:['那覇','沖縄県'],en:['Naha','Okinawa']}
+];
+const T={
+ ja:{brand:'虹みえる？',days:['今日','明日','あさって'],dayQ:['今日、虹は見える？','明日、虹は見える？','あさって、虹は見える？'],v:['虹のチャンス大','条件がそろうかも','今日は出にくそう'],
+  best:(n,h,d)=>`いちばんのチャンスは ${n}（${h}時ごろ、${d}の空）`,bestT:h=>`ベスト ${h}:00`,look:(d,a)=>`<b>${d}</b>の空、高さ約${a}°`,noLook:'条件がそろう時間なし',
+  dirs:['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'],
+  sample:'※ このプレビューではサンプルの天気データを表示しています（太陽の位置は本物の計算です）。公開サイトでは最新予報に自動更新されます。',live:t=>`最新予報（${t} 更新）`,
+  boardH:'場所別 虹チャンス',boardP:'太陽の位置と、まわり15kmの雨雲を1時間ごとにチェック。どの方角の空を見ればいいかも出します（5時〜19時）。',howH:'虹が出るしくみと見つけ方',dSun:'太陽',dYou:'あなた',dRain:'雨のカーテン',
+  r1h:'太陽を背にする',r1p:'虹は必ず太陽の反対側に出ます。朝は西の空、夕方は東の空を見てください。',r2h:'太陽が低い朝夕がねらい目',r2p:'太陽の高さが42°を超えると、虹は地平線の下に隠れます。夏の昼間はほぼ見えません。',r3h:'自分は晴れ、向こうは雨',r3p:'通り雨のあと、自分のいる場所に日が差し、反対側に雨雲が残っているときがチャンスです。',
+  foot1:'天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。太陽の位置はページ内で計算しています。虹チャンスは条件のそろいやすさを示す目安で、確率を保証するものではありません。'},
+ en:{brand:'Rainbow Watch',days:['Today','Tomorrow','Day after'],dayQ:['Will you see a rainbow today?','Rainbow chances tomorrow','Rainbow chances, day after tomorrow'],v:['Good rainbow chance','Conditions may line up','Unlikely today'],
+  best:(n,h,d)=>`Best bet: ${n}, around ${h}:00, look ${d}`,bestT:h=>`Best ${h}:00`,look:(d,a)=>`Look <b>${d}</b>, about ${a}° up`,noLook:'No good window',
+  dirs:['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],
+  sample:'Preview shows sample weather data (sun positions are real). The live site refreshes with the latest forecast.',live:t=>`Latest forecast (updated ${t})`,
+  boardH:'Rainbow chances by place',boardP:'Hourly check of the sun’s position and rain within 15 km, plus which way to look (5:00–19:00).',howH:'How rainbows form, and where to look',dSun:'Sun',dYou:'You',dRain:'Rain shower',
+  r1h:'Keep the sun at your back',r1p:'A rainbow always appears opposite the sun: look west in the morning, east in the late afternoon.',r2h:'Low sun is best',r2p:'Once the sun is higher than 42°, the bow sinks below the horizon, so summer middays rarely work.',r3h:'Sun on you, rain over there',r3p:'Right after a passing shower, when sunlight reaches you and rain clouds linger on the other side.',
+  foot1:'Weather data: MET Norway (Norwegian Meteorological Institute, CC BY 4.0). Sun positions are calculated in the page. The rainbow chance is an estimate of how well conditions line up, not a guaranteed probability.'}
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+let lang='ja',day=0,data=null,sample=true,updated='';
+try{lang=localStorage.getItem('niji-lang')||(navigator.language.startsWith('ja')?'ja':'en')}catch(e){lang=navigator.language.startsWith('ja')?'ja':'en'}
+
+// Sun position (after SunCalc, V. Agafonkin, BSD)
+const RAD=Math.PI/180,E=RAD*23.4397;
+function sunPos(ms,lat,lng){const d=ms/864e5-.5+2440588-2451545,M=RAD*(357.5291+.98560028*d);
+  const C=RAD*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M)),L=M+C+RAD*102.9372+Math.PI;
+  const ra=Math.atan2(Math.sin(L)*Math.cos(E),Math.cos(L)),dec=Math.asin(Math.sin(E)*Math.sin(L));
+  const H=RAD*(280.16+360.9856235*d)+RAD*lng-ra,phi=RAD*lat;
+  const alt=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(dec)*Math.cos(phi));
+  return{alt:alt/RAD,bear:(az/RAD+180+360)%360}}
+const J0=(()=>{const j=new Date(Date.now()+9*36e5);return Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate())-9*36e5})();
+const tms=t=>J0+t*36e5;
+
+// 9 points per place: centre + 8 ring points 15 km away (N, NE, E ... NW)
+function ring(p){const pts=[p];for(let k=0;k<8;k++){const b=k*45*RAD;pts.push({lat:p.lat+15/111*Math.cos(b),lng:p.lng+15/(111*Math.cos(p.lat*RAD))*Math.sin(b)})}return pts}
+const ALL=PLACES.flatMap(ring);
+
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeSample(){
+  const out=[];
+  PLACES.forEach((p,i)=>{const r=rng(i*131+7);
+    const ev=[0,1,2].map(d=>{const kind=d===1?'wet':d===2?'dry':(r()<.55?'shower':'dry');
+      const am=r()<.4,h0=am?6+Math.floor(r()*3):14+Math.floor(r()*4);
+      const sunB=sunPos(tms(d*24+h0),p.lat,p.lng).bear,good=r()<.6;
+      return{kind,h0,side:good?(sunB+180)%360:(sunB+r()*120-60+360)%360,amp:.4+r()*1.6}});
+    for(let k=0;k<9;k++){const o={pr:[],low:[],mid:[]};const bk=(k-1)*45;
+      for(let t=0;t<72;t++){const d=Math.floor(t/24),h=t%24,e=ev[d];let pr=0,low=35,mid=30;
+        if(e.kind==='wet'){pr=h>9?1.2:.2;low=90;mid=85}
+        else if(e.kind==='dry'){low=15+r()*15;mid=10}
+        else{const tw=Math.exp(-((h-e.h0-.5)**2)/2);
+          const lobe=k===0?.15:Math.max(0,Math.cos((bk-e.side)*RAD));pr=e.amp*tw*lobe;low=k===0?25+r()*20:40;mid=30}
+        o.pr.push(+pr.toFixed(2));o.low.push(low);o.mid.push(mid)}
+      out.push(o)}});
+  return out;
+}
+async function loadJSON(name,J0x){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+  const r=await fetch('data/'+name+'.json',{cache:'no-cache',signal:ctl.signal});clearTimeout(tm);if(!r.ok)throw new Error(r.status);
+  const j=await r.json(),off=Math.max(0,Math.round((J0x-Date.parse(j.t0))/36e5));
+  const sh=a=>{const s=a.slice(off);while(s.length<96)s.push(s[s.length-1]??0);return s};
+  const u=new Date(Date.parse(j.updated)+9*36e5);
+  return{points:j.points.map(p=>Object.fromEntries(Object.entries(p).map(([k,v])=>[k,sh(v)]))),updated:u.getUTCHours()+':'+String(u.getUTCMinutes()).padStart(2,'0')};
+}
+async function load(){
+  try{const d=await loadJSON('niji',J0);if(d.points.length!==ALL.length)throw new Error('len');
+    data=d.points.map(x=>({pr:x.pr,low:x.low,mid:x.mid}));sample=false;updated=d.updated;
+  }catch(e){data=makeSample();sample=true}
+  render();
+}
+function rainAt(i,t,bear){const b=i*9+1,x=bear/45,k0=Math.floor(x)%8,k1=(k0+1)%8,f=x-Math.floor(x);
+  return (data[b+k0].pr[t]??0)*(1-f)+(data[b+k1].pr[t]??0)*f}
+function hourScore(i,t){
+  const p=PLACES[i],s=sunPos(tms(t+.5),p.lat,p.lng);
+  if(s.alt<=1||s.alt>=42)return{s:0,s0:s};
+  const c=data[i*9],anti=(s.bear+180)%360;
+  const altF=cl(s.alt/4)*(1-s.alt/42*.45);
+  const sunF=(1-cl(((c.low[t]??0)*.75+(c.mid[t]??0)*.35)/100))*((c.pr[t]??0)>2?.3:1);
+  const rainF=cl(rainAt(i,t,anti)/.5);
+  return{s:Math.round(95*altF*sunF*rainF),s0:s,anti,arc:Math.round(42-s.alt)};
+}
+function placeStats(i,d){const hrs=[];for(let h=5;h<20;h++)hrs.push({h,...hourScore(i,d*24+h)});
+  const top=[...hrs].sort((a,b)=>b.s-a.s);return{hrs,best:top[0],pct:top[0].s}}
+const dirName=(L,b)=>L.dirs[Math.round(b/22.5)%16];
+function compass(b,on){return `<svg viewBox="-26 -26 52 52" aria-hidden="true"><circle r="24" fill="none" stroke="var(--line)" stroke-width="2"/><text y="-13" text-anchor="middle" font-size="9" fill="var(--sub)">N</text>${on?`<g transform="rotate(${b.toFixed(0)})"><path d="M0 -20 L6 -4 L0 -8 L-6 -4Z" fill="var(--blue)"/><line x1="0" y1="-6" x2="0" y2="12" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></g>`:'<circle r="3" fill="var(--sub)"/>'}</svg>`}
+function dateLabel(d){const j=new Date(J0+d*864e5+9*36e5);return lang==='ja'?`${j.getUTCMonth()+1}/${j.getUTCDate()}`:j.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}
+
+function render(){
+  const L=T[lang];document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=L[el.dataset.i];if(typeof v==='string')el.textContent=v});
+  $('#l-ja').setAttribute('aria-pressed',lang==='ja');$('#l-en').setAttribute('aria-pressed',lang==='en');
+  document.title=lang==='ja'?'虹みえる？ 今日の虹チャンス':'Rainbow Watch: Japan Rainbow Forecast';
+  $('#tabs').innerHTML=L.days.map((n,d)=>`<button role="tab" data-d="${d}" aria-selected="${d===day}">${esc(n)} ${esc(dateLabel(d))}</button>`).join('');
+  $('#h1').textContent=L.dayQ[day];
+  if(!data)return;
+  const rows=PLACES.map((p,i)=>({p,...placeStats(i,day)})).sort((a,b)=>b.pct-a.pct);
+  const top=rows[0],vi=top.pct>=50?0:top.pct>=20?1:2;
+  $('#big').textContent=top.pct;$('#verdict').textContent=L.v[vi];
+  $('#best').textContent=top.pct>0?L.best(top.p[lang][0],top.best.h,dirName(L,top.best.anti)):L.noLook;
+  $('#note').textContent=sample?L.sample:L.live(updated);
+  $('#bow').style.opacity=(.12+.88*top.pct/95).toFixed(2);
+  $('#pl').innerHTML=rows.map((r,k)=>{const [n,a]=r.p[lang],on=r.pct>0;
+    return `<li class="pc"><div class="rk">${k+1}</div>
+    <div class="main"><h3>${esc(n)}</h3><p class="meta">${esc(a)}</p>
+      <div class="dir">${compass(on?r.best.anti:0,on)}<span>${on?L.look(esc(dirName(L,r.best.anti)),r.best.arc):esc(L.noLook)}</span></div>
+      <div class="hours">${r.hrs.map(x=>`<div style="opacity:${(.06+.94*x.s/95).toFixed(2)}" title="${x.h}:00 ${x.s}%"></div>`).join('')}</div>
+      <div class="hlab">${r.hrs.map(x=>`<span>${x.h}</span>`).join('')}</div></div>
+    <div class="pct"><b>${r.pct}</b><span>%</span><small>${on?esc(L.bestT(r.best.h)):''}</small><div class="bar"><i class="spec" style="width:${r.pct}%"></i></div></div></li>`}).join('');
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;render()});
+function setLang(l){lang=l;try{localStorage.setItem('niji-lang',l)}catch(e){}render()}
+$('#l-ja').addEventListener('click',()=>setLang('ja'));$('#l-en').addEventListener('click',()=>setLang('en'));
+render();load();
+}
+</script>
+</body>
+</html>
