@@ -87,6 +87,15 @@ button,a.btn{font:inherit;min-height:44px;border-radius:999px;cursor:pointer}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px}
 .tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.geo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.geo[aria-pressed=true]{border-color:currentColor;font-weight:700}
+.geomsg{font-size:13px;color:var(--sub);margin:6px 0 0;min-height:1em}
+.gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+.sortc{display:flex;gap:6px}.sortc button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.sortc button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.sortc[hidden]{display:none}
+.herec{background:var(--card);border:2px solid var(--blue);border-radius:16px;padding:16px 18px;margin:0 0 14px}
+.herec h3{font-size:18px;margin:0 0 4px}.herec p{margin:0}
 .board h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
 .lede{color:var(--sub);margin:0 0 18px}
 ol.spots{list-style:none;margin:0;padding:0;display:grid;gap:12px}
@@ -112,6 +121,9 @@ a.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   <div class="tabs" role="tablist" id="tabs"></div>
   <h2 data-i="boardH">展望スポット別 見える度ランキング</h2>
   <p class="lede" data-i="boardP">車で行ける関東・富士五湖・静岡の展望地。色が濃い時間ほど見えやすい予想です（6時〜17時）。</p>
+  <div class="gbar"><button class="geo" id="geo" type="button" data-i="geo">📍 現在地を使う</button><div class="sortc" id="sortc" hidden></div></div>
+  <p class="geomsg" id="geomsg"></p>
+  <div id="herec"></div>
   <ol class="spots" id="spots"></ol>
 </div></main>
 
@@ -216,12 +228,14 @@ const SPOTS=[
 ];
 const T={
  ja:{brand:'富士山みえる？',heroQ:'今日、富士山は見える？',days:['今日','明日','あさって'],dayQ:['今日、富士山は見える？','明日、富士山は見える？','あさって、富士山は見える？'],v:['くっきり見えそう','見えるかも','きびしそう'],over:'今日の見ごろの時間は終わりました。明日のタブをどうぞ',overN:'今夜の時間は終わりました',best:(n,h)=>`いちばん見えやすいのは ${n}（${h}時ごろ）`,bestT:h=>`ベスト ${h}:00`,km:'km',route:'ルート案内',stay:'周辺の宿を探す',sample:'※ このプレビューではサンプルの天気データを表示しています。公開サイトでは毎朝自動で最新予報に更新されます。',live:t=>`最新予報（${t} 更新）`,
+toFuji:k=>`富士山まで${k}km`,nearH:(n,p)=>`近くで見えそうなのは ${n}（${p}%）`,nearNone:'近くで見えそうな場所は今のところありません',geo:'📍 現在地を使う',geoBusy:'現在地を取得しています…',geoErr:'現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。',geoNote:'位置情報はこの端末の中だけで使い、どこにも送信しません。',sPct:'見える度順',sNear:'近い順',dr:m=>`車で約${m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'')}`,
   boardH:'展望スポット別 見える度ランキング',boardP:'車で行ける関東・富士五湖・静岡の展望地。色が濃い時間ほど見えやすい予想です（6時〜17時）。',howH:'見える度の出し方',s1h:'① 山頂の雲',s1p:'富士山周辺の低い雲・中くらいの高さの雲の量。山頂付近が雲に隠れると大きく減点します。',s2h:'② 手前の雲と雨',s2p:'展望スポット側の低い雲と降水。見る場所が曇りや雨なら見えません。',s3h:'③ 空気の澄み具合',s3p:'富士山までの距離と湿度から「かすみ」を推定。遠い東京ほど、乾いた冬の朝が有利です。',foot1:'天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安であり、実際の見え方を保証するものではありません。運転中のスマホ操作はおやめください。',foot2:'プロトタイプ版：スポットの位置は概略です。',
   stH:'月別・富士山が見える確率（過去10年）',lgF:'全体が見えた日',lgP:'一部が見えた日',stSrc:'出典：富士市「富士山観測の記録」（2015〜2024年、毎朝8時の目視観測）の月別割合を10年平均したもの。富士市から見た記録のため、ほかの場所では傾向が異なることがあります。',
   nH:'日が暮れてから：月明かりの富士山',nP:'雲の少なさに、月の明るさと高さを掛け合わせて「夜に富士山のシルエットが見える度」を出しています（18時〜翌5時）。',rise:'月の出',set:'月の入り',nNote:'月が出ていない時間は、雲がなくてもシルエットはほぼ見えません。満月前後の冬の夜は、雪をかぶった山頂が月明かりで白く浮かびます。街明かりの影響は考えていません。',
   phases:['新月','三日月','上弦の月','満月前（十三夜ごろ）','満月','満月後（寝待月ごろ）','下弦の月','有明月'],ill:p=>`月の明るさ（輝いている割合）${p}%`,none:'なし',nv:['月明かりで見えそう','うっすら見えるかも','夜は見えにくそう'],
   mon:m=>`${m+1}月`,call:(m,f,p,lo,hi)=>`${m+1}月は、朝8時に富士山の全体が見えた日が平均${f}%、一部だけ見えた日も含めると${f+p}%。年によって${lo}〜${hi}%と差があります。`,norm:(m,f)=>`平年の${m+1}月は、朝に全体が見える日が約${f}%`},
  en:{brand:'Can I See Fuji?',heroQ:'Can you see Mt. Fuji today?',days:['Today','Tomorrow','Day after'],dayQ:['Can you see Mt. Fuji today?','Can you see Mt. Fuji tomorrow?','Mt. Fuji, the day after tomorrow?'],v:['Clear view likely','Possible, partly','Unlikely'],over:'Today’s viewing hours are over. Check tomorrow.',overN:'Tonight’s hours are over',best:(n,h)=>`Best bet: ${n}, around ${h}:00`,bestT:h=>`Best ${h}:00`,km:'km',route:'Directions',stay:'Hotels nearby',sample:'Preview shows sample weather data. The live site refreshes with the latest forecast every morning.',live:t=>`Latest forecast (updated ${t})`,
+toFuji:k=>`${k} km to Fuji`,nearH:(n,p)=>`Closest good view: ${n} (${p}%)`,nearNone:'No good views near you right now',geo:'📍 Use my location',geoBusy:'Finding your location…',geoErr:'Could not get your location. Check the browser’s location permission.',geoNote:'Your location stays on this device and is never sent anywhere.',sPct:'Best odds',sNear:'Nearest',dr:m=>`about ${m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')} by car`,
   boardH:'Viewpoint ranking',boardP:'Drive-to viewpoints around the Fuji Five Lakes, Shizuoka and Greater Tokyo. Darker hours mean better odds (6:00–17:00).',howH:'How the score works',s1h:'1. Clouds on the summit',s1p:'Low and mid-level cloud around Mt. Fuji. If the summit is wrapped in cloud, the score drops sharply.',s2h:'2. Clouds and rain where you stand',s2p:'Low cloud and rain at the viewpoint itself.',s3h:'3. How clear the air is',s3p:'Haze estimated from distance and humidity. Far-off Tokyo needs a dry winter morning.',foot1:'Weather data: MET Norway (Norwegian Meteorological Institute, CC BY 4.0). Forecasts are estimates, not a guarantee. Please don’t use your phone while driving.',foot2:'Prototype: viewpoint locations are approximate.',
   stH:'Chance of seeing Mt. Fuji, by month (last 10 years)',lgF:'Fully visible',lgP:'Partly visible',stSrc:'Source: Fuji City “Mt. Fuji Observation Record” (2015–2024, visual check at 8:00 every morning), monthly shares averaged over 10 years. Observed from Fuji City; other places may differ.',
   nH:'After dark: Mt. Fuji by moonlight',nP:'Clear-sky odds multiplied by how bright and how high the moon is, giving a score for seeing Fuji’s silhouette at night (18:00–5:00).',rise:'Moonrise',set:'Moonset',nNote:'With no moon up, the silhouette is hard to see even under clear skies. Around full moon in winter, the snowy summit glows in the moonlight. City lights are not taken into account.',
@@ -278,6 +292,16 @@ function score(i,t){
 const isPast=t=>J0+(t+1)*36e5<=Date.now();
 function pick(hrs,n){const v=hrs.filter(x=>x.s>=0).sort((a,b)=>b.s-a.s);if(!v.length)return{best:{h:'–',s:0},pct:null};const k=Math.min(n,v.length);return{best:v[0],pct:Math.round(v.slice(0,k).reduce((a,x)=>a+x.s,0)/k)}}
 const byPct=(a,b)=>(b.pct??-1)-(a.pct??-1);
+let here=null,sortBy='pct';
+function hav(a,b){const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+function driveMin(o,p){const km=hav(o,p)*1.35;return Math.round(km/(km<25?25:km<60?40:55)*60+10)}
+function locate(done){const L=T[lang],m=$('#geomsg');
+  if(!navigator.geolocation){m.textContent=L.geoErr;return}
+  m.textContent=L.geoBusy;
+  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};m.textContent=L.geoNote;done()},
+    ()=>{m.textContent=L.geoErr},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}
+function geoBar(L){$('#geo').setAttribute('aria-pressed',!!here);$('#sortc').hidden=!here;
+  $('#sortc').innerHTML=[['pct',L.sPct],['near',L.sNear]].map(([k,n])=>`<button data-s="${k}" aria-pressed="${k===sortBy}">${esc(n)}</button>`).join('')}
 function dayStats(i,d){
   const hrs=[];for(let h=6;h<18;h++){const t=d*24+h;hrs.push({h,s:isPast(t)?-1:score(i,t)})}
   return{hrs,...pick(hrs,3)};
@@ -333,7 +357,10 @@ function render(){
   document.title=lang==='ja'?'富士山みえる？ 今日の富士山 見える度':'Can I See Fuji? Daily Mt. Fuji Forecast';
   $('#tabs').innerHTML=L.days.map((n,d)=>`<button role="tab" data-d="${d}" aria-selected="${d===day}">${esc(n)} ${esc(dateLabel(d))}</button>`).join('');
   if(!data)return;
-  const rows=SPOTS.map((s,i)=>({s,...dayStats(i,day)})).sort(byPct);
+  const rows=SPOTS.map((s,i)=>({s,dm:here?driveMin(here,s):null,...dayStats(i,day)})).sort(byPct);
+  geoBar(L);const list=here&&sortBy==='near'?[...rows].sort((a,b)=>a.dm-b.dm):rows;
+  const nb=here&&rows.filter(r=>r.pct!=null&&r.pct>=40).sort((a,b)=>a.dm-b.dm)[0];
+  $('#herec').innerHTML=here?`<div class="herec"><h3>${esc(nb?L.nearH(nb.s[lang][0],nb.pct):L.nearNone)}</h3>${nb?`<p>${esc(L.dr(nb.dm))} · ${esc(L.bestT(nb.best.h))}</p>`:''}</div>`:'';
   const top=rows[0],over=top.pct==null;const vi=top.pct>=70?0:top.pct>=40?1:2;
   $('#h1').textContent=L.dayQ[day];$('#big').textContent=over?'–':top.pct;$('#verdict').textContent=over?L.over:L.v[vi];
   $('#best').textContent=over?'':L.best(top.s[lang][0],top.best.h);
@@ -346,17 +373,19 @@ function render(){
   $('#mfig').innerHTML=MF.map((f,m)=>`<div class="mcol${m===cm?' now':''}"><div class="v">${f+MP[m]}%</div><div class="p" style="height:${MP[m]*.85}%"></div><div class="f" style="height:${f*.85}%"></div></div>`).join('');
   $('#mlab').innerHTML=MF.map((f,m)=>`<span class="${m===cm?'now':''}">${esc(L.mon(m))}</span>`).join('');
   $('#cl').style.opacity=(cl(1-(top.pct??50)/100)*.95).toFixed(2);
-  $('#spots').innerHTML=rows.map((r,k)=>{const [n,a,tip]=r.s[lang];
+  $('#spots').innerHTML=list.map((r,k)=>{const [n,a,tip]=r.s[lang];
     const route=`https://www.google.com/maps/dir/?api=1&destination=${r.s.lat},${r.s.lng}&travelmode=driving`;
     const stay=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((lang==='ja'?'ホテル ':'hotels near ')+n)}`;
     return `<li class="spot"><div class="rk">${k+1}</div>
-    <div class="main"><h3>${esc(n)}</h3><p class="meta">${esc(a)} · ${Math.round(r.s.km)} ${L.km}</p><p class="tip">${esc(tip)}</p>
+    <div class="main"><h3>${esc(n)}</h3><p class="meta">${esc(a)} · ${esc(L.toFuji(Math.round(r.s.km)))}${r.dm!=null?' · '+esc(L.dr(r.dm)):''}</p><p class="tip">${esc(tip)}</p>
       <div class="hours">${r.hrs.map(x=>x.s<0?`<div class="past" title="${x.h}:00"></div>`:`<div style="opacity:${(.08+.92*x.s/100).toFixed(2)}" title="${x.h}:00 ${x.s}%"></div>`).join('')}</div>
       <div class="hlab">${r.hrs.map(x=>`<span>${x.h}</span>`).join('')}</div>
       <div class="acts"><a class="btn pri" href="${route}" target="_blank" rel="noopener">${esc(L.route)}</a><a class="btn" href="${stay}" target="_blank" rel="noopener">${esc(L.stay)}</a></div></div>
     <div class="pct"><b>${r.pct??'–'}</b><span>%</span><small>${r.pct==null?'':esc(L.bestT(r.best.h))}</small><div class="bar"><i style="width:${r.pct??0}%"></i></div></div></li>`}).join('');
   try{window.__mieru={kind:'fuji',day,sample,updated,top:rows.slice(0,5).map(r=>({ja:r.s.ja[0],en:r.s.en[0],pct:r.pct,h:r.best.h}))}}catch(e){}
 }
+$('#geo').addEventListener('click',()=>locate(()=>{sortBy='near';render()}));
+$('#sortc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;render()});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;render()});
 function setLang(l){lang=l;try{localStorage.setItem('fuji-lang',l)}catch(e){}render()}
 $('#l-ja').addEventListener('click',()=>setLang('ja'));$('#l-en').addEventListener('click',()=>setLang('en'));

@@ -105,12 +105,17 @@ a.btn{display:inline-flex;align-items:center;padding:0 16px;text-decoration:none
 .rc p{margin:0;color:var(--sub)}.rc p b{color:var(--ink);font-size:18px}
 .rc a.btn{margin-top:12px}
 .ice{display:inline-block;font-size:13px;color:#ffc2a8;margin-top:2px}
+.geo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.geo[aria-pressed=true]{border-color:currentColor;font-weight:700}
+.geomsg{font-size:13px;color:var(--sub);margin:6px 0 0;min-height:1em}
 </style>
 <main class="band board"><div class="wrap">
   <div class="ctl">
     <label><span data-i="from">出発地</span><select id="org"></select></label>
+    <button class="geo" id="geo" type="button" data-i="geo">📍 現在地を使う</button>
     <div><div style="font-size:14px;color:var(--sub);margin-bottom:4px" data-i="limL">車での移動時間</div><div class="chips" id="lim"></div></div>
   </div>
+  <p class="geomsg" id="geomsg"></p>
   <div class="rec" id="rec"></div>
   <div class="tabs" role="tablist" id="tabs"></div>
   <h2 data-i="boardH">場所別 今夜見える流れ星の数</h2>
@@ -226,7 +231,13 @@ const ORIGINS=[
  {lat:35.6130,lng:140.1131,ja:'千葉',en:'Chiba'},{lat:35.6558,lng:139.3389,ja:'八王子',en:'Hachioji'},
  {lat:36.5590,lng:139.8985,ja:'宇都宮',en:'Utsunomiya'},{lat:36.3228,lng:139.0127,ja:'高崎',en:'Takasaki'},{lat:36.3706,lng:140.4765,ja:'水戸',en:'Mito'}
 ];
+let here=null;
 function hav(a,b){const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+function locate(done){const L=T[lang],m=$('#geomsg');
+  if(!navigator.geolocation){m.textContent=L.geoErr;return}
+  m.textContent=L.geoBusy;
+  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude,ja:'現在地',en:'Your location'};m.textContent=L.geoNote;done()},
+    ()=>{m.textContent=L.geoErr},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}
 function driveMin(o,p){const km=hav(o,p)*1.35;return Math.round(km/(km<25?25:km<60?40:55)*60+10)}
 const J=(y,m,d,h=0)=>Date.UTC(y,m-1,d,h-9);
 // peak (JST), ZHR, radiant RA/Dec (deg), active window, decay widths before/after peak (days)
@@ -246,7 +257,7 @@ const T={
   moon:(p,s)=>`今夜の月：明るさ${p}%${s}`,mset:t=>`、月の入り ${t}`,mrise:t=>`、月の出 ${t}`,dark:['都会の空','郊外の空','暗い空','とても暗い空'],route:'ルート案内',
   sample:'※ このプレビューではサンプルの雲データを表示しています（月・放射点・流星群の計算は本物です）。公開サイトでは最新予報に自動更新されます。',live:t=>`最新予報（${t} 更新）`,
   boardH:'場所別 今夜見える流れ星の数',boardP:'雲の量・空の暗さ・月明かり・放射点の高さから、1時間に見えそうな数を計算しています（18時〜翌5時）。',
-  from:'出発地',limL:'車での移動時間',lims:['すべて','1時間以内','2時間以内','3時間以内'],recT:'今夜のおすすめ',nearT:'1時間半以内でいちばん',
+  geo:'📍 現在地を使う',geoBusy:'現在地を取得しています…',geoErr:'現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。',geoNote:'位置情報はこの端末の中だけで使い、どこにも送信しません。',from:'出発地',limL:'車での移動時間',lims:['すべて','1時間以内','2時間以内','3時間以内'],recT:'今夜のおすすめ',nearT:'1時間半以内でいちばん',
   dur:m=>m<60?`${m}分`:`${Math.floor(m/60)}時間${m%60?(m%60)+'分':''}`,drive:s=>`車で約${s}`,recN:n=>`1時間に約<b>${n}</b>個`,hRec:(n,d,c)=>`おすすめ：${n}（車で約${d}、1時間に約${c}個）`,iceT:'冬は路面凍結・チェーン規制に注意',noneIn:'この時間内に候補がありません。条件をゆるめてください。',
   gH:'ふたご座流星群 2026 特集',gP:'1年でいちばん多く流れる流星群。今年は月明かりの影響が小さい好条件です。',gCd:n=>n>0?`あと${n}<span>日</span>`:(n===0?'今夜<span>極大</span>':'活動中'),
   gDl:(mp,mt)=>[['極大','12月14日（月）23時ごろ'],['見ごろ','14日の夜〜15日の明け方'],['月',`輝面${mp}%・${mt}ごろに沈む`],['活動期間','12月4日〜20日ごろ']],
@@ -260,7 +271,7 @@ const T={
   moon:(p,s)=>`Moon tonight: ${p}% lit${s}`,mset:t=>`, sets ${t}`,mrise:t=>`, rises ${t}`,dark:['City sky','Suburban sky','Dark sky','Very dark sky'],route:'Directions',
   sample:'Preview shows sample cloud data (moon, radiant and shower calculations are real). The live site refreshes with the latest forecast.',live:t=>`Latest forecast (updated ${t})`,
   boardH:'Meteors you could see tonight, by place',boardP:'Hourly estimate from cloud cover, sky darkness, moonlight and radiant height (18:00–5:00).',
-  from:'Starting from',limL:'Driving time',lims:['Any','Within 1 h','Within 2 h','Within 3 h'],recT:'Tonight’s pick',nearT:'Best within 1.5 h',
+  geo:'📍 Use my location',geoBusy:'Finding your location…',geoErr:'Could not get your location. Check the browser’s location permission.',geoNote:'Your location stays on this device and is never sent anywhere.',from:'Starting from',limL:'Driving time',lims:['Any','Within 1 h','Within 2 h','Within 3 h'],recT:'Tonight’s pick',nearT:'Best within 1.5 h',
   dur:m=>m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+(m%60)+' min':''}`,drive:s=>`About ${s} by car`,recN:n=>`About <b>${n}</b> per hour`,hRec:(n,d,c)=>`Pick: ${n} (about ${d} by car, ~${c}/hr)`,iceT:'Icy roads and chain rules in winter',noneIn:'No places within this time. Try a longer drive.',
   gH:'Geminids 2026',gP:'The year’s richest meteor shower, and this year the moon stays out of the way.',gCd:n=>n>0?`${n}<span>days to go</span>`:(n===0?'Peak<span>tonight</span>':'Active'),
   gDl:(mp,mt)=>[['Peak','Mon Dec 14, about 23:00'],['Best viewing','Night of 14th to dawn 15th'],['Moon',`${mp}% lit, sets about ${mt}`],['Active','About Dec 4–20']],
@@ -358,8 +369,9 @@ function render(){
   $('#h1').textContent=L.dayQ[day];
   renderCal(L);
   if(!data)return;
-  const O=ORIGINS[org]||ORIGINS[0];
-  $('#org').innerHTML=ORIGINS.map((o,i)=>`<option value="${i}"${i===org?' selected':''}>${esc(o[lang])}</option>`).join('');
+  const O=org===-1&&here?here:(ORIGINS[org]||ORIGINS[0]);
+  $('#org').innerHTML=(here?`<option value="-1"${org===-1?' selected':''}>${esc(lang==='ja'?'📍 現在地':'📍 My location')}</option>`:'')+ORIGINS.map((o,i)=>`<option value="${i}"${i===org?' selected':''}>${esc(o[lang])}</option>`).join('');
+  $('#geo').setAttribute('aria-pressed',O===here);
   $('#lim').innerHTML=L.lims.map((n,i)=>`<button data-l="${i}" aria-pressed="${i===lim}">${esc(n)}</button>`).join('');
   const all=PLACES.map((p,i)=>({p,i,dm:driveMin(O,p),...nightStats(i,day)}));
   const val=r=>r.peak/(1+Math.max(0,r.dm/60-.75)*.45);
@@ -373,7 +385,7 @@ function render(){
   $('#moonl').textContent=L.moon(Math.round(m.frac*100),rs);
   $('#note').textContent=sample?L.sample:L.live(updated);
   drawMets(top.peak);
-  const route=p=>`https://www.google.com/maps/dir/?api=1&origin=${O.lat},${O.lng}&destination=${p.lat},${p.lng}&travelmode=driving`;
+  const route=p=>`https://www.google.com/maps/dir/?api=1${O===here?'':`&origin=${O.lat},${O.lng}`}&destination=${p.lat},${p.lng}&travelmode=driving`;
   const card=(r,t,alt)=>`<div class="rc${alt?' alt':''}"><small>${esc(t)} · ${esc(dateLabel(day))}</small><h3>${esc(r.p[lang][0])}</h3>
     <p>${esc(L.drive(L.dur(r.dm)))} · ${L.recN(esc(fmtN(r.peak)))} · ${esc(L.bestT(r.best.h))}</p>${r.p.ice?`<span class="ice">${esc(L.iceT)}</span><br>`:''}
     <a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a></div>`;
@@ -430,7 +442,8 @@ function renderCal(L){
       <div class="zh"><span>${esc(L.zhr)}<br><b>${esc(L.zu(s.z))}</b></span><span style="text-align:right">${esc(L.mAt)}<br><b>${esc(L.cond[ci])}</b></span></div></div>`}).join('');
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;render()});
-$('#org').addEventListener('change',e=>{org=+e.target.value;try{localStorage.setItem('meteor-org',org)}catch(x){}render()});
+$('#org').addEventListener('change',e=>{org=+e.target.value;if(org>=0)try{localStorage.setItem('meteor-org',org)}catch(x){}render()});
+$('#geo').addEventListener('click',()=>locate(()=>{org=-1;render()}));
 $('#lim').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lim=+b.dataset.l;render()});
 function setLang(l){lang=l;try{localStorage.setItem('meteor-lang',l)}catch(e){}render()}
 $('#l-ja').addEventListener('click',()=>setLang('ja'));$('#l-en').addEventListener('click',()=>setLang('en'));
