@@ -4,40 +4,168 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>みえる予報｜富士山・流れ星・虹が今日どこで見えるか</title>
-<meta name="description" content="富士山の見える度、今夜の流れ星の数、虹チャンスを、天気データと天文計算から毎日自動で予報。車で行けるおすすめスポットつき。">
+<meta name="description" content="富士山の見える度、今夜の流れ星の数、虹が出そうな方角を、天気データと天文計算から毎日自動で予報。車で行けるおすすめスポットつき。">
+<meta property="og:title" content="みえる予報｜今日、どこで見える？">
+<meta property="og:description" content="富士山・流れ星・虹が今日どこで見えるかを毎日自動で予報。車で行けるおすすめスポットつき。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mieru-yoho.pages.dev/">
+<meta property="og:image" content="https://mieru-yoho.pages.dev/social/out/fuji.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f3f6b'/%3E%3Cpath d='M8 50 L28 20 h8 L56 50Z' fill='%23fff'/%3E%3Ccircle cx='50' cy='14' r='4' fill='%23ffd86b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f1ea;--ink:#16202f;--sub:#56606e;--line:#ddd6c8}
-@media(prefers-color-scheme:dark){:root{--bg:#0e131c;--ink:#eef1f6;--sub:#a3acb9;--line:#283040}}
+/* VOICE: a friendly morning-paper front page for sky watchers
+   IDEA: one sky that runs from morning Fuji, through a rainbow, to a starry night
+   PICTURE: a wide panorama: blue morning with Fuji, a rainbow over the middle, night with meteors
+   COLOUR and TYPE: warm paper ground, each card in its own sky colour; Zen Kaku Gothic New
+   LAYOUT: panorama hero, live headline strip, three doors, how it works, footer */
+:root{--bg:#f4f1ea;--ink:#16202f;--sub:#56606e;--line:#ddd6c8;--card:#fff;--gold:#c98a00}
+@media(prefers-color-scheme:dark){:root{--bg:#0e131c;--ink:#eef1f6;--sub:#a3acb9;--line:#283040;--card:#161d29;--gold:#ffd86b}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
-.wrap{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
-h1{font-size:clamp(34px,5vw,56px);font-weight:900;line-height:1.05;margin:0 0 10px}
-.lede{font-size:18px;color:var(--sub);margin:0 0 32px;max-width:40em}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-a.card{display:block;text-decoration:none;color:#fff;border-radius:20px;padding:26px 24px;min-height:220px;position:relative;overflow:hidden}
-a.card h2{font-size:26px;margin:0 0 6px;line-height:1.1}
-a.card p{margin:0;opacity:.88;position:relative;z-index:1;max-width:22em}
-a.card span{position:absolute;left:24px;bottom:22px;font-weight:700}
-a.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.fuji{background:linear-gradient(160deg,#5d8fc9,#1f3f6b)}
-.meteor{background:radial-gradient(120% 100% at 80% 0%,#2a3a86,#0a0f24 70%)}
-.niji{background:linear-gradient(160deg,#7f97b6,#3d5677)}
-.niji::after{content:"";position:absolute;right:-110px;bottom:-170px;width:240px;height:240px;border-radius:50%;border:14px solid transparent;border-top-color:#e8463a;border-right-color:#f2d33a;border-left-color:#3b8fd9;opacity:.8}
-footer{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,16px)}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>みえる予報</h1>
-  <p class="lede">富士山、流れ星、虹。今日どこで見えるかを、天気データと天文計算から毎日自動で予報します。<br><small>Daily forecasts for Mt. Fuji, shooting stars and rainbows in Japan (English inside).</small></p>
-  <div class="grid">
-    <a class="card fuji" href="fuji.html"><h2>富士山みえる？</h2><p>展望スポット別の「見える度」と、見えやすい時間。月明かりの夜の富士山も。</p><span>今日の富士山 →</span></a>
-    <a class="card meteor" href="meteor.html"><h2>流れ星みえる？</h2><p>出発地から車で行ける暗い場所と、1時間に見える流れ星の数。ふたご座流星群の特集つき。</p><span>今夜の流れ星 →</span></a>
-    <a class="card niji" href="niji.html"><h2>虹みえる？</h2><p>太陽の位置と雨雲から、虹が出そうな時間と見る方角を予報。</p><span>今日の虹チャンス →</span></a>
+
+<style>
+.hero{position:relative;color:#fff;background:linear-gradient(90deg,#6fa3d8 0%,#7f97b6 45%,#1d2a63 70%,#0a0f24 100%)}
+.scene{position:relative;height:clamp(300px,42vw,460px)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.met{stroke-dasharray:120 900;stroke-dashoffset:120;animation:fall 6s linear infinite}
+@keyframes fall{0%{stroke-dashoffset:120;opacity:0}5%{opacity:1}20%{stroke-dashoffset:-240;opacity:0}100%{stroke-dashoffset:-240;opacity:0}}
+.htxt{position:absolute;left:0;right:0;top:clamp(26px,5vw,64px)}
+.htxt h1{font-size:clamp(40px,6.4vw,76px);font-weight:900;letter-spacing:.02em;text-shadow:0 2px 18px rgba(0,20,60,.35)}
+.htxt p{font-size:clamp(17px,2vw,21px);margin:10px 0 0;max-width:28em;text-shadow:0 1px 10px rgba(0,20,60,.45)}
+.htxt small{display:block;margin-top:6px;opacity:.85;font-size:14px}
+@media(max-width:640px){.scene{height:360px}}
+</style>
+<header class="hero">
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1400 460" preserveAspectRatio="xMidYMax slice">
+      <g fill="#fff" opacity=".9"><circle cx="1010" cy="60" r="1.6"/><circle cx="1080" cy="120" r="1.2"/><circle cx="1150" cy="40" r="1.8"/><circle cx="1210" cy="150" r="1.1"/><circle cx="1270" cy="80" r="1.5"/><circle cx="1330" cy="30" r="1.2"/><circle cx="1360" cy="190" r="1.4"/><circle cx="1120" cy="210" r="1"/><circle cx="1240" cy="250" r="1.3"/><circle cx="980" cy="170" r="1"/><circle cx="1300" cy="300" r="1.1"/><circle cx="1050" cy="280" r="1.2"/></g>
+      <g stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"><line class="met" x1="1300" y1="50" x2="1160" y2="150"/><line class="met" x1="1220" y1="110" x2="1090" y2="200" style="animation-delay:2.5s"/><line class="met" x1="1380" y1="160" x2="1260" y2="245" style="animation-delay:4.2s"/></g>
+      <circle cx="210" cy="90" r="34" fill="#fff6d8" opacity=".9"/>
+      <g fill="none" stroke-width="13" opacity=".75">
+        <path d="M560 470 A260 260 0 0 1 1080 470" stroke="#e8463a"/><path d="M573 470 A247 247 0 0 1 1067 470" stroke="#f39a2b"/><path d="M586 470 A234 234 0 0 1 1054 470" stroke="#f2d33a"/><path d="M599 470 A221 221 0 0 1 1041 470" stroke="#4cb050"/><path d="M612 470 A208 208 0 0 1 1028 470" stroke="#3b8fd9"/><path d="M625 470 A195 195 0 0 1 1015 470" stroke="#4a4fc4"/><path d="M638 470 A182 182 0 0 1 1002 470" stroke="#8a4fc4"/>
+      </g>
+      <path d="M80 460 C260 380 380 250 425 222 L495 222 C540 250 660 380 840 460Z" fill="#2c4f7c"/>
+      <path d="M425 222 L495 222 C516 238 537 258 555 281 L538 273 523 286 505 271 488 288 471 271 454 286 437 272 385 281 C403 258 424 238 425 222Z" fill="#f4f8fd"/>
+      <path d="M0 460 L0 390 C160 360 300 400 460 380 C640 356 800 410 980 386 C1140 366 1280 380 1400 372 L1400 460Z" fill="#14233a"/>
+    </svg>
   </div>
-  <footer>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安であり、実際に見えることを保証するものではありません。</footer>
-</div>
+  <div class="htxt"><div class="wrap">
+    <h1>みえる予報</h1>
+    <p>富士山、虹、流れ星。今日どこで見えるかを、天気データと天文計算から毎日自動で予報します。</p>
+    <small>Daily forecasts for Mt. Fuji, rainbows and shooting stars in Japan — English inside.</small>
+  </div></div>
+</header>
+
+<style>
+.gem{background:#0a0f24;color:#fff}
+.gem a{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:14px max(5vw,16px);text-decoration:none;max-width:1120px;margin:0 auto}
+.gem b{color:#ffd86b;font-size:20px}.gem span{opacity:.85}.gem em{font-style:normal;margin-left:auto;font-weight:700;white-space:nowrap}
+.gem[hidden]{display:none}
+</style>
+<div class="gem" id="gem" hidden><a href="meteor.html#gem"><b id="gemt"></b><span id="gems"></span><em>特集を見る →</em></a></div>
+
+<style>
+.doors{padding:clamp(28px,4vw,52px) 0}
+.doors h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:#fff;border-radius:22px;padding:24px;min-height:300px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(20,30,50,.12);transition:transform .2s}
+a.card:hover{transform:translateY(-3px)}
+a.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+a.card .k{font-size:14px;font-weight:700;opacity:.85}
+a.card h3{font-size:28px;margin:6px 0 8px;position:relative}
+a.card p{margin:0;opacity:.9;position:relative;max-width:22em}
+.live{margin-top:auto;padding-top:18px;position:relative}
+.live div{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;min-height:48px;backdrop-filter:blur(2px)}
+.live div strong{display:block;font-size:13px;opacity:.85;font-weight:700;margin-bottom:2px}
+.go{display:inline-block;margin-top:14px;font-weight:700}
+.fuji{background:linear-gradient(160deg,#5d8fc9,#1f3f6b)}
+.niji{background:linear-gradient(160deg,#7f97b6,#3d5677)}
+.niji::after{content:"";position:absolute;right:-120px;top:-110px;width:240px;height:240px;border-radius:50%;border:12px solid transparent;border-bottom-color:#e8463a;border-left-color:#f2d33a;border-right-color:#3b8fd9;opacity:.55}
+.meteor{background:radial-gradient(120% 100% at 80% 0%,#2a3a86,#0a0f24 70%)}
+</style>
+<main class="wrap doors">
+  <h2>今日の空、どれを見に行く？</h2>
+  <div class="grid">
+    <a class="card fuji" href="fuji.html">
+      <span class="k">朝〜夕方 · 富士山</span><h3>富士山みえる？</h3>
+      <p>展望スポット別の「見える度」と、見えやすい時間。現在地から近い順にも並べられます。</p>
+      <div class="live"><div id="lf"><strong>最新の予報</strong>読み込み中…</div></div>
+      <span class="go">今日の富士山を見る →</span>
+    </a>
+    <a class="card niji" href="niji.html">
+      <span class="k">雨上がり · 虹</span><h3>虹みえる？</h3>
+      <p>太陽の位置と雨雲から、虹が出そうな時間と見る方角を予報。現在地からの方角もわかります。</p>
+      <div class="live"><div><strong>見つけ方のコツ</strong>太陽を背にして、朝は西の空、夕方は東の空。</div></div>
+      <span class="go">今日の虹チャンスを見る →</span>
+    </a>
+    <a class="card meteor" href="meteor.html">
+      <span class="k">夜 · 流れ星</span><h3>流れ星みえる？</h3>
+      <p>出発地や現在地から車で行ける暗い場所と、1時間に見える流れ星の数。</p>
+      <div class="live"><div id="lm"><strong>今夜の予報</strong>読み込み中…</div></div>
+      <span class="go">今夜の流れ星を見る →</span>
+    </a>
+  </div>
+</main>
+
+<style>
+.how{border-top:1px solid var(--line);padding:clamp(28px,4vw,52px) 0}
+.how h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:18px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px}
+.steps h3{font-size:17px;margin-bottom:6px}.steps p{margin:0;color:var(--sub)}
+.steps .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:900;font-size:15px;margin-bottom:10px}
+.follow{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.follow a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-weight:700}
+.upd{color:var(--sub);font-size:14px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color:var(--sub)}
+footer p{margin:4px 0}
+</style>
+<section class="how"><div class="wrap">
+  <h2>みえる予報のしくみ</h2>
+  <div class="steps">
+    <div><span class="n">1</span><h3>天気を3時間ごとに取得</h3><p>ノルウェー気象研究所の予報から、雲の量・雨・湿度・気温をスポットごとに取り込みます。</p></div>
+    <div><span class="n">2</span><h3>空の位置を天文計算</h3><p>太陽・月・流星群の放射点がどこにあるかを、ページの中で1時間ごとに計算します。</p></div>
+    <div><span class="n">3</span><h3>「見える」に置き換える</h3><p>山頂の雲、空の暗さ、太陽の向きなどを組み合わせて、見える度や数として表します。</p></div>
+  </div>
+  <div class="follow">
+    <a href="https://x.com/mieru_yoho" target="_blank" rel="noopener">𝕏 @mieru_yoho をフォロー</a>
+    <span class="upd" id="upd"></span>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安であり、実際に見えることを保証するものではありません。</p>
+  <p>位置情報は端末の中だけで使い、どこにも送信しません。山道や夜間の運転、冬の路面凍結にはご注意ください。</p>
+  <p>© みえる予報</p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const firstLines=t=>String(t).split('\n').filter(l=>l&&!l.startsWith('#')).slice(0,2).map(l=>l.replace(/^[^\p{L}\p{N}]+/u,'')).join('<br>');
+async function live(kind,el,label){
+  try{const r=await fetch('social/out/'+kind+'.json',{cache:'no-cache'});if(!r.ok)throw 0;const p=await r.json();
+    el.innerHTML=`<strong>${esc(label)}（${esc(p.date)}）</strong>${firstLines(esc(p.x))}`}
+  catch(e){el.innerHTML=`<strong>${esc(label)}</strong>ページで最新の予報を確認できます。`}
+}
+live('fuji',$('#lf'),'今朝の予報');live('meteor',$('#lm'),'今夜の予報');
+// Geminids banner (peak Dec 14 2026, about 23:00 JST)
+const peak=Date.UTC(2026,11,14,14),start=Date.UTC(2026,11,3,15),end=Date.UTC(2026,11,15,21),now=Date.now();
+if(now>start&&now<end){const d=Math.ceil((peak-now)/864e5);
+  $('#gemt').textContent=d>0?`ふたご座流星群まで あと${d}日`:'今夜はふたご座流星群の極大';
+  $('#gems').textContent='極大は12月14日23時ごろ。今年は月明かりが弱い好条件です';$('#gem').hidden=false}
+fetch('data/meteor.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{const u=new Date(Date.parse(j.updated)+9*36e5);
+  $('#upd').textContent=`天気データ更新：${u.getUTCMonth()+1}/${u.getUTCDate()} ${u.getUTCHours()}:${String(u.getUTCMinutes()).padStart(2,'0')}`}).catch(()=>{});
+}
+</script>
 </body>
 </html>
