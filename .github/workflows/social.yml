@@ -39,9 +39,9 @@ jobs:
         run: |
           git config user.name "mieru-yoho-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase -q
           git add social/out
           git diff --cached --quiet || git commit -m "Social post: $KIND"
+          git pull --rebase --autostash -q
           git push
       - name: Wait for the image to go live
         run: |
@@ -66,4 +66,4 @@ jobs:
         if: always()
         run: |
           git add social/x_token.enc 2>/dev/null || true
-          git diff --cached --quiet || { git commit -m "Rotate X token" && git pull --rebase -q && git push; }
+          git diff --cached --quiet || { git commit -m "Rotate X token" && git pull --rebase --autostash -q && git push; }
