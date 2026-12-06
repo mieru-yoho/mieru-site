@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>虹みえる？ Rainbow Forecast</title>
+<title>虹予報｜今日、虹が出る時間と方角は？東京・横浜・箱根・河口湖｜みえる予報</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -24,6 +24,17 @@ button,a.btn{font:inherit;min-height:44px;border-radius:999px;cursor:pointer}
 .spec{background:linear-gradient(90deg,#e8463a,#f39a2b,#f2d33a,#4cb050,#3b8fd9,#4a4fc4,#8a4fc4)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<meta name="description" content="雨上がりに虹が出そうな時間と方角を、太陽の高さと周りの雨雲から予報。東京・横浜・箱根・河口湖・京都・大阪など12地点。現在地からの虹の方向もわかります。毎日自動更新。">
+<meta property="og:title" content="虹予報｜今日、虹が出る時間と方角は？東京・横浜・箱根・河口湖｜みえる予報">
+<meta property="og:description" content="雨上がりに虹が出そうな時間と方角を、太陽の高さと周りの雨雲から予報。東京・横浜・箱根・河口湖・京都・大阪など12地点。現在地からの虹の方向もわかります。毎日自動更新。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mieru-yoho.pages.dev/niji">
+<meta property="og:image" content="https://mieru-yoho.pages.dev/social/out/fuji.png">
+<meta property="og:site_name" content="みえる予報">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="ja" href="https://mieru-yoho.pages.dev/niji">
+<link rel="alternate" hreflang="en" href="https://mieru-yoho.pages.dev/niji?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://mieru-yoho.pages.dev/niji">
 <script src="aff.js"></script>
 </head>
 <body>
@@ -198,6 +209,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 let lang='ja',day=0,data=null,sample=true,updated='';
 try{lang=localStorage.getItem('niji-lang')||(navigator.language.startsWith('ja')?'ja':'en')}catch(e){lang=navigator.language.startsWith('ja')?'ja':'en'}
+try{const q=new URLSearchParams(location.search).get('lang');if(q==='ja'||q==='en')lang=q;else if(/bot|crawl|spider|slurp/i.test(navigator.userAgent||''))lang='ja'}catch(e){}
 
 // Sun position (after SunCalc, V. Agafonkin, BSD)
 const RAD=Math.PI/180,E=RAD*23.4397;
@@ -284,7 +296,7 @@ function render(){
   const L=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-i]').forEach(el=>{const v=L[el.dataset.i];if(typeof v==='string')el.textContent=v});
   $('#l-ja').setAttribute('aria-pressed',lang==='ja');$('#l-en').setAttribute('aria-pressed',lang==='en');
-  document.title=lang==='ja'?'虹みえる？ 今日の虹チャンス':'Rainbow Watch: Japan Rainbow Forecast';
+  document.title=lang==='ja'?'虹予報｜今日、虹が出る時間と方角は？｜みえる予報':'Rainbow Watch: Japan Rainbow Forecast';
   $('#tabs').innerHTML=L.days.map((n,d)=>`<button role="tab" data-d="${d}" aria-selected="${d===day}">${esc(n)} ${esc(dateLabel(d))}</button>`).join('');
   $('#h1').textContent=L.dayQ[day];
   if(!data)return;
