@@ -39,7 +39,7 @@ function fitX(lines, tags) {
 function fujiPost(w) {
   const s = w.__mieru, t = s.top.filter(x => x.pct != null), a = t[0], dw = s.day === 1 ? '明日' : '今日', dd = md(s.day);
   const head = a ? `🗻 ${dw}の富士山 見える度 ${a.pct}%（${dd}）` : `🗻 ${dw}の富士山（${dd}）`;
-  const verdict = !a ? '今日は見ごろの時間が終わっています' : a.pct >= 70 ? 'くっきり見えそうな一日です' : a.pct >= 40 ? '時間と場所しだいで見えそうです' : '今日は見えにくそうです';
+  const verdict = !a ? '今日は見ごろの時間が終わっています' : a.pct >= 70 ? 'くっきり見えそうな一日です' : a.pct >= 40 ? '時間と場所しだいで見えそうです' : dw + 'は見えにくそうです';
   const best = a ? `いちばんは${a.ja}（${a.h}時ごろ）` : '';
   const more = t.slice(1, 3).map(x => `${x.ja} ${x.pct}%`).join('／');
   const tags = '#富士山 #今日の富士山 #みえる予報';
@@ -65,7 +65,7 @@ function meteorPost(w) {
   const s = w.__mieru, g = w.__gem, r = s.rec, n = s.near;
   const head = `🌠 今夜の流れ星予報（${md()}）`;
   const rec = `おすすめ：${r.ja}（東京から車で約${dur(r.dm)}、1時間に約${num(r.peak)}個）`;
-  const near = n && n.ja !== r.ja ? `1時間半以内なら${n.ja}で約${num(n.peak)}個` : '';
+  const near = n && n.ja !== r.ja && n.peak >= .1 ? `1時間半以内なら${n.ja}で約${num(n.peak)}個` : '';
   const moon = `月の明るさ${s.moonPct}%${s.moonText || ''}`;
   let gem = '';
   if (g && g.dG > 0 && g.dG <= 14) gem = `ふたご座流星群の極大まであと${g.dG}日。晴れれば${g.pick.ja}で1時間に約${num(g.pick.peak)}個、都心でも約${num(g.city)}個`;
