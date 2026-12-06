@@ -90,5 +90,5 @@ jobs:
       - name: Save rotated X token
         if: env.GO == 'true' && always()
         run: |
-          git add social/x_token.enc 2>/dev/null || true
+          git add social/x_token.enc social/x_token.src 2>/dev/null || git add social/x_token.enc 2>/dev/null || true
           git diff --cached --quiet || { git commit -m "Rotate X token" && git pull --rebase --autostash -q && git push; }
