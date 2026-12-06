@@ -3,7 +3,8 @@
 Each network runs only when its secrets are set, so the workflow is safe to
 run before the accounts exist. Usage: python social/post.py fuji|meteor
 
-X secrets:          X_CLIENT_ID, X_CLIENT_SECRET, X_TOKEN_KEY (+ social/x_token.enc from "Connect X")
+X secrets:          X_CLIENT_ID, X_CLIENT_SECRET, X_TOKEN_KEY, and X_REFRESH_TOKEN (from the Developer Console)
+                    or social/x_token.enc from "Connect X"; the rotated token is saved to x_token.enc
 Bluesky secrets:    BSKY_HANDLE, BSKY_APP_PASSWORD (an app password, not the login password)
 Instagram secrets:  IG_USER_ID, IG_ACCESS_TOKEN
 """
@@ -36,7 +37,8 @@ def encrypt(text):
 def refresh_x():
     """Swap the stored refresh token for a new access token and save the new refresh token first."""
     cid, sec = env("X_CLIENT_ID"), env("X_CLIENT_SECRET")
-    rt = decrypt(open(TOKEN_FILE).read())
+    # Saved (rotated) token first; otherwise the one generated in the X Developer Console.
+    rt = decrypt(open(TOKEN_FILE).read()) if os.path.exists(TOKEN_FILE) else env("X_REFRESH_TOKEN")
     body = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": rt, "client_id": cid}).encode()
     auth = base64.b64encode(f"{cid}:{sec}".encode()).decode()
     req = urllib.request.Request("https://api.x.com/2/oauth2/token", data=body, method="POST",
@@ -48,7 +50,7 @@ def refresh_x():
 
 
 def post_x():
-    if not all(env(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET", "X_TOKEN_KEY")) or not os.path.exists(TOKEN_FILE):
+    if not all(env(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET", "X_TOKEN_KEY")) or not (os.path.exists(TOKEN_FILE) or env("X_REFRESH_TOKEN")):
         print("X: not connected yet, skipped")
         return
     token = refresh_x()
