@@ -12,6 +12,10 @@ on:
         description: "fuji, meteor or gem"
         required: true
         default: "meteor"
+      only:
+        description: "test: post only to these (e.g. x or bluesky); empty = all"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -75,6 +79,7 @@ jobs:
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
           X_TOKEN_KEY: ${{ secrets.X_TOKEN_KEY }}
           X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          ONLY: ${{ github.event.inputs.only }}
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
