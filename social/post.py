@@ -155,7 +155,10 @@ if kind == "connect":  # verify a freshly pasted token and rotate it once
     sys.exit(0)
 post = json.load(open(f"social/out/{kind}.json"))
 failed = False
+only = [x.strip() for x in (env("ONLY") or "").split(",") if x.strip()]  # e.g. ONLY=x for a test run
 for fn in (post_x, post_bluesky, post_instagram):
+    if only and fn.__name__.split("_", 1)[1] not in only:
+        continue
     try:
         fn()
     except Exception as e:  # keep the other network going
