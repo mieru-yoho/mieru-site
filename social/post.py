@@ -4,9 +4,11 @@ Each network runs only when its secrets are set, so the workflow is safe to
 run before the accounts exist. Usage: python social/post.py fuji|meteor
 
 X secrets:          X_CLIENT_ID, X_CLIENT_SECRET, X_TOKEN_KEY (+ social/x_token.enc from "Connect X")
+Bluesky secrets:    BSKY_HANDLE, BSKY_APP_PASSWORD (an app password, not the login password)
 Instagram secrets:  IG_USER_ID, IG_ACCESS_TOKEN
 """
-import base64, hashlib, json, os, sys, time, urllib.parse, urllib.request
+import base64, hashlib, json, os, re, struct, subprocess, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
 
 env = os.environ.get
 kind = sys.argv[1] if len(sys.argv) > 1 else "fuji"
@@ -56,6 +58,65 @@ def post_x():
         print("X:", r.status, r.read().decode()[:200])
 
 
+BSKY = "https://bsky.social/xrpc/"
+SITE = "https://mieru-yoho.pages.dev"
+
+
+def bsky_call(method, body, token=None, ctype="application/json"):
+    headers = {"Content-Type": ctype}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    data = body if isinstance(body, bytes) else json.dumps(body).encode()
+    req = urllib.request.Request(BSKY + method, data=data, method="POST", headers=headers)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def facets(text, link):
+    """Byte-offset facets so hashtags and the page link are clickable."""
+    out, b = [], text.encode()
+    for m in re.finditer(r"#[^\s#]+", text):
+        s = len(text[:m.start()].encode())
+        out.append({"index": {"byteStart": s, "byteEnd": s + len(m.group().encode())},
+                    "features": [{"$type": "app.bsky.richtext.facet#tag", "tag": m.group()[1:]}]})
+    if link:
+        s = b.rfind(link[0].encode())
+        if s >= 0:
+            out.append({"index": {"byteStart": s, "byteEnd": s + len(link[0].encode())},
+                        "features": [{"$type": "app.bsky.richtext.facet#link", "uri": link[1]}]})
+    return out
+
+
+def post_bluesky():
+    handle, pw = env("BSKY_HANDLE"), env("BSKY_APP_PASSWORD")
+    if not (handle and pw):
+        print("Bluesky: secrets not set, skipped")
+        return
+    s = bsky_call("com.atproto.server.createSession", {"identifier": handle, "password": pw})
+    tok, did = s["accessJwt"], s["did"]
+    png = f"social/out/{kind}.png"
+    if os.path.getsize(png) > 950_000:  # Bluesky caps images near 1 MB
+        subprocess.run(["rsvg-convert", "-w", "800", f"social/out/{kind}.svg", "-o", "/tmp/bsky.png"], check=True)
+        png = "/tmp/bsky.png"
+    img = open(png, "rb").read()
+    w, h = struct.unpack(">II", img[16:24])
+    blob = bsky_call("com.atproto.repo.uploadBlob", img, tok, "image/png")["blob"]
+    page = "fuji.html" if kind == "fuji" else "meteor.html"
+    label = f"mieru-yoho.pages.dev/{page}"
+    text = post["x"].strip()
+    link = None
+    if len(text) + len(label) + 4 <= 300:
+        text += "\n\n👉 " + label
+        link = (label, f"{SITE}/{page}")
+    record = {"$type": "app.bsky.feed.post", "text": text, "langs": ["ja"],
+              "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+              "facets": facets(text, link),
+              "embed": {"$type": "app.bsky.embed.images",
+                        "images": [{"alt": post.get("alt", ""), "image": blob, "aspectRatio": {"width": w, "height": h}}]}}
+    r = bsky_call("com.atproto.repo.createRecord", {"repo": did, "collection": "app.bsky.feed.post", "record": record}, tok)
+    print("Bluesky:", r.get("uri"))
+
+
 def graph(path, params, method="POST"):
     ver = env("IG_GRAPH_VERSION") or "v21.0"
     data = urllib.parse.urlencode(params).encode()
@@ -92,7 +153,7 @@ if kind == "connect":  # verify a freshly pasted token and rotate it once
     sys.exit(0)
 post = json.load(open(f"social/out/{kind}.json"))
 failed = False
-for fn in (post_x, post_instagram):
+for fn in (post_x, post_bluesky, post_instagram):
     try:
         fn()
     except Exception as e:  # keep the other network going
