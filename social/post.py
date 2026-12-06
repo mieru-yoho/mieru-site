@@ -16,6 +16,7 @@ kind = sys.argv[1] if len(sys.argv) > 1 else "fuji"
 
 
 TOKEN_FILE = "social/x_token.enc"
+MARK_FILE = "social/x_token.src"  # hash of the last X_REFRESH_TOKEN secret that was used
 
 
 def _key():
@@ -34,18 +35,34 @@ def encrypt(text):
     return base64.b64encode(iv + AESGCM(_key()).encrypt(iv, text.encode(), None)).decode()
 
 
-def refresh_x():
-    """Swap the stored refresh token for a new access token and save the new refresh token first."""
+def _swap(rt):
     cid, sec = env("X_CLIENT_ID"), env("X_CLIENT_SECRET")
-    # Saved (rotated) token first; otherwise the one generated in the X Developer Console.
-    rt = decrypt(open(TOKEN_FILE).read()) if os.path.exists(TOKEN_FILE) else env("X_REFRESH_TOKEN")
     body = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": rt, "client_id": cid}).encode()
     auth = base64.b64encode(f"{cid}:{sec}".encode()).decode()
     req = urllib.request.Request("https://api.x.com/2/oauth2/token", data=body, method="POST",
                                  headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + auth})
     with urllib.request.urlopen(req, timeout=30) as r:
-        j = json.load(r)
-    open(TOKEN_FILE, "w").write(encrypt(j["refresh_token"]) + "\n")  # single-use: keep the new one right away
+        return json.load(r)
+
+
+def refresh_x():
+    """Swap a refresh token for an access token and save the new (single-use) refresh token right away.
+    A newly pasted X_REFRESH_TOKEN secret wins over the saved one; once used, its hash is remembered."""
+    seed = env("X_REFRESH_TOKEN") or ""
+    mark = hashlib.sha256(seed.encode()).hexdigest()[:16] if seed else ""
+    last = open(MARK_FILE).read().strip() if os.path.exists(MARK_FILE) else ""
+    j = None
+    if seed and mark != last:
+        try:
+            j = _swap(seed)
+        except Exception as e:
+            if not os.path.exists(TOKEN_FILE):
+                raise
+            print("X: secret token not usable, using the saved one:", e)
+        open(MARK_FILE, "w").write(mark + "\n")
+    if j is None:
+        j = _swap(decrypt(open(TOKEN_FILE).read()))
+    open(TOKEN_FILE, "w").write(encrypt(j["refresh_token"]) + "\n")
     return j["access_token"]
 
 
@@ -54,7 +71,16 @@ def post_x():
         print("X: not connected yet, skipped")
         return
     token = refresh_x()
-    req = urllib.request.Request("https://api.x.com/2/tweets", data=json.dumps({"text": post["x"]}).encode(), method="POST",
+    body = {"text": post["x"]}
+    try:  # attach the card image (needs the media.write scope); fall back to text only
+        img = base64.b64encode(open(f"social/out/{kind}.png", "rb").read()).decode()
+        up = urllib.request.Request("https://api.x.com/2/media/upload", data=json.dumps({"media": img, "media_category": "tweet_image"}).encode(),
+                                    method="POST", headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        with urllib.request.urlopen(up, timeout=60) as r:
+            body["media"] = {"media_ids": [json.load(r)["data"]["id"]]}
+    except Exception as e:
+        print("X image upload failed, posting text only:", e, e.read().decode()[:200] if hasattr(e, "read") else "")
+    req = urllib.request.Request("https://api.x.com/2/tweets", data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
         print("X:", r.status, r.read().decode()[:200])
