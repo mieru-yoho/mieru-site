@@ -74,6 +74,7 @@ jobs:
           X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
           X_TOKEN_KEY: ${{ secrets.X_TOKEN_KEY }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
