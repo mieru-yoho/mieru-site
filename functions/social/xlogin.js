@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   const u = new URL('https://x.com/i/oauth2/authorize');
   u.search = new URLSearchParams({
     response_type: 'code', client_id: env.X_CLIENT_ID, redirect_uri: redirect,
-    scope: 'tweet.read tweet.write users.read offline.access', state,
+    scope: 'tweet.read tweet.write users.read media.write offline.access', state,
     code_challenge: challenge, code_challenge_method: 'S256',
   }).toString();
   const cookie = `xo=${state}.${verifier}; Path=/social; Max-Age=600; HttpOnly; Secure; SameSite=Lax`;
