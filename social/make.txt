@@ -99,5 +99,16 @@ ${gem ? `<rect x="70" y="720" width="940" height="150" rx="24" fill="#ffd86b" op
   fs.writeFileSync(`social/out/${kind}.svg`, p.svg);
   const meta = { kind, date: md(), made: new Date().toISOString(), x: p.x, instagram: p.ig, alt: p.alt, image: `${SITE}/social/out/${kind}.png` };
   fs.writeFileSync(`social/out/${kind}.json`, JSON.stringify(meta, null, 1));
+  // RSS feed of the latest posts, for RSS-to-social services (e.g. dlvr.it)
+  const xe = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const items = ['fuji', 'meteor'].map(k => { try { return JSON.parse(fs.readFileSync(`social/out/${k}.json`, 'utf8')); } catch (e) { return null; } })
+    .filter(Boolean).sort((a, b) => Date.parse(b.made) - Date.parse(a.made));
+  const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>みえる予報</title><link>${SITE}/</link><description>富士山・流れ星・虹が今日どこで見えるか</description><language>ja</language>
+${items.map(it => { const day = it.made.slice(0, 10); const page = it.kind === 'fuji' ? 'fuji.html' : 'meteor.html';
+  return `<item><title>${xe(it.x)}</title><description>${xe(it.x)}</description><link>${SITE}/${page}</link><guid isPermaLink="false">mieru-${it.kind}-${day}</guid><pubDate>${new Date(it.made).toUTCString()}</pubDate><enclosure url="${xe(it.image)}?d=${day}" type="image/png" length="0"/></item>`; }).join('\n')}
+</channel></rss>
+`;
+  fs.writeFileSync('social/out/feed.xml', rss);
   console.log(p.x + '\n---\n' + p.ig);
 })().catch(e => { console.error(e); process.exit(1); });
