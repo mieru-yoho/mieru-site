@@ -391,7 +391,7 @@ function render(){
     const aff=window.AFF&&AFF.stay(r.s.ja[0],lang);
     const stay=aff||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((lang==='ja'?'ホテル ':'hotels near ')+n)}`;
     return `<li class="spot"><div class="rk">${k+1}</div>
-    <div class="main"><h3>${esc(n)}</h3><p class="meta">${esc(a)} · ${esc(L.toFuji(Math.round(r.s.km)))}${r.dm!=null?' · '+esc(L.dr(r.dm)):''}</p><p class="tip">${esc(tip)}</p>
+    <div class="main"><h3><a href="spot/fuji-${r.s.id}" style="color:inherit">${esc(n)}</a></h3><p class="meta">${esc(a)} · ${esc(L.toFuji(Math.round(r.s.km)))}${r.dm!=null?' · '+esc(L.dr(r.dm)):''}</p><p class="tip">${esc(tip)}</p>
       <div class="hours">${r.hrs.map(x=>x.s<0?`<div class="past" title="${x.h}:00"></div>`:`<div style="opacity:${(.08+.92*x.s/100).toFixed(2)}" title="${x.h}:00 ${x.s}%"></div>`).join('')}</div>
       <div class="hlab">${r.hrs.map(x=>`<span>${x.h}</span>`).join('')}</div>
       <div class="acts"><a class="btn pri" href="${route}" target="_blank" rel="noopener">${esc(L.route)}</a><a class="btn" href="${stay}" target="_blank" rel="${aff?'nofollow sponsored noopener':'noopener'}">${esc(L.stay)}${aff?'<small style="margin-left:6px;opacity:.7">PR</small>':''}</a></div></div>
@@ -403,6 +403,7 @@ $('#sortc').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;render()});
 function setLang(l){lang=l;try{localStorage.setItem('fuji-lang',l)}catch(e){}render()}
 $('#l-ja').addEventListener('click',()=>setLang('ja'));$('#l-en').addEventListener('click',()=>setLang('en'));
+window.__spots=()=>({sample,updated,MF,MP,spots:SPOTS.map((s,i)=>({id:s.id,ja:s.ja,en:s.en,lat:s.lat,lng:s.lng,km:s.km,d:[0,1,2].map(d=>dayStats(i,d))}))});
 render();load();
 }
 </script>
