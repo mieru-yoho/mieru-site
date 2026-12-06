@@ -21,6 +21,7 @@ button,a.btn{font:inherit;min-height:44px;border-radius:999px;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="aff.js"></script>
 </head>
 <body>
 
@@ -386,10 +387,11 @@ function render(){
   $('#moonl').textContent=L.moon(Math.round(m.frac*100),rs);
   $('#note').textContent=sample?L.sample:L.live(updated);
   drawMets(top.peak);
+  const stayB=p=>{const u=window.AFF&&AFF.stay(p.ja[0],lang);return u?`<a class="btn" href="${u}" target="_blank" rel="nofollow sponsored noopener">${lang==='ja'?'周辺の宿':'Hotels nearby'}<small style="margin-left:6px;opacity:.7">PR</small></a>`:''};
   const route=p=>`https://www.google.com/maps/dir/?api=1${O===here?'':`&origin=${O.lat},${O.lng}`}&destination=${p.lat},${p.lng}&travelmode=driving`;
   const card=(r,t,alt)=>`<div class="rc${alt?' alt':''}"><small>${esc(t)} · ${esc(dateLabel(day))}</small><h3>${esc(r.p[lang][0])}</h3>
     <p>${esc(L.drive(L.dur(r.dm)))} · ${L.recN(esc(fmtN(r.peak)))} · ${esc(L.bestT(r.best.h))}</p>${r.p.ice?`<span class="ice">${esc(L.iceT)}</span><br>`:''}
-    <a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a></div>`;
+    <a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a> ${stayB(r.p)}</div>`;
   $('#rec').innerHTML=rec?card(rec,lim?L.recIn(L.lims[lim]):L.recT)+(near&&near!==rec?card(near,L.nearT,1):''):'';
   const rows=pool.sort((a,b)=>b.peak-a.peak);
   const mx=Math.max(1,...rows.map(r=>r.peak));
@@ -398,7 +400,7 @@ function render(){
     <div class="main"><h3>${esc(n)}<span class="dk">${esc(L.dark[dk])}</span></h3><p class="meta">${esc(a)} · ${esc(L.drive(L.dur(r.dm)))} · ${esc(L.tot(Math.round(r.total)))}<br>${esc(memo)}${r.p.ice?` · <span class="ice">${esc(L.iceT)}</span>`:''}</p>
       <div class="hours">${r.hrs.map(x=>x.r<0?`<div class="past" title="${x.h}:00"></div>`:`<div style="opacity:${(.05+.95*x.r/mx).toFixed(2)}" title="${x.h}:00 ${fmtN(x.r)}"></div>`).join('')}</div>
       <div class="hlab">${r.hrs.map(x=>`<span>${x.h}</span>`).join('')}</div>
-      <div class="acts"><a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a></div></div>
+      <div class="acts"><a class="btn" href="${route(r.p)}" target="_blank" rel="noopener">${esc(L.route)}</a> ${stayB(r.p)}</div></div>
     <div class="pct"><b>${fmtN(r.peak)}</b><span>${esc(L.perHr)}</span><small>${esc(L.bestT(r.best.h))}</small></div></li>`}).join(''):`<li class="pc"><div></div><p class="main">${esc(L.noneIn)}</p></li>`;
   try{const S=r=>r&&{ja:r.p.ja[0],en:r.p.en[0],dm:r.dm,peak:r.peak,h:r.best.h};window.__mieru={kind:'meteor',day,sample,updated,rec:S(rec),near:S(near),city:S(all.find(r=>r.i===0)),moonPct:Math.round(m.frac*100),moonText:rs}}catch(e){}
   renderGem(L,O,all);
