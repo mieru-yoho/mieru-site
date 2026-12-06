@@ -4,10 +4,12 @@ on:
   schedule:
     - cron: "40 21 * * *"   # 06:40 JST  Mt. Fuji
     - cron: "40 8 * * *"    # 17:40 JST  meteors
+    - cron: "10 3 * * *"    # 12:10 JST  Geminids countdown (Dec 8-14 only)
+    - cron: "10 12 14 12 *" # 21:10 JST Dec 14  Geminids peak night
   workflow_dispatch:
     inputs:
       kind:
-        description: "fuji or meteor"
+        description: "fuji, meteor or gem"
         required: true
         default: "meteor"
 
@@ -23,19 +25,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      KIND: ${{ github.event.inputs.kind || (github.event.schedule == '40 21 * * *' && 'fuji' || 'meteor') }}
+      KIND: ${{ github.event.inputs.kind || (github.event.schedule == '40 21 * * *' && 'fuji') || (github.event.schedule == '40 8 * * *' && 'meteor') || 'gem' }}
     steps:
+      - name: Gate
+        run: |
+          d=$(TZ=Asia/Tokyo date +%Y%m%d)
+          if [ "$KIND" = gem ] && [ "${{ github.event_name }}" = schedule ] && { [ "$d" -lt 20261208 ] || [ "$d" -gt 20261214 ]; }; then
+            echo "GO=false" >> "$GITHUB_ENV"; echo "Geminids post is off outside Dec 8-14"
+          else
+            echo "GO=true" >> "$GITHUB_ENV"
+          fi
       - uses: actions/checkout@v4
+        if: env.GO == 'true'
       - uses: actions/setup-node@v4
+        if: env.GO == 'true'
         with:
           node-version: "22"
       - name: Install image tools
+        if: env.GO == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin fonts-noto-cjk
       - name: Build post
+        if: env.GO == 'true'
         run: |
           cp social/make.txt /tmp/make.js && node /tmp/make.js "$KIND"
           rsvg-convert -w 1080 "social/out/$KIND.svg" -o "social/out/$KIND.png"
       - name: Publish image
+        if: env.GO == 'true'
         run: |
           git config user.name "mieru-yoho-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -44,6 +59,7 @@ jobs:
           git pull --rebase --autostash -q
           git push
       - name: Wait for the image to go live
+        if: env.GO == 'true'
         run: |
           size=$(stat -c %s "social/out/$KIND.png")
           for i in $(seq 1 30); do
@@ -53,6 +69,7 @@ jobs:
           done
           echo "image not live yet; posting anyway"
       - name: Post
+        if: env.GO == 'true'
         env:
           X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
@@ -65,7 +82,7 @@ jobs:
           pip install -q cryptography
           python3 social/post.py "$KIND"
       - name: Save rotated X token
-        if: always()
+        if: env.GO == 'true' && always()
         run: |
           git add social/x_token.enc 2>/dev/null || true
           git diff --cached --quiet || { git commit -m "Rotate X token" && git pull --rebase --autostash -q && git push; }
