@@ -14,6 +14,7 @@ const T={
   links:[['🏨','Find a hotel','Agoda',A8+M.agodaTop],['🎟','Tours & activities in Japan','KKday',A8+M.kkday],['🚗','Compare rental cars (Japanese)','Airtrip',A8+M.car]]}
 };
 const css=`.aff-note{margin:0;padding:6px max(5vw,16px);font-size:12px;line-height:1.5;color:var(--sub);background:var(--card);border-bottom:1px solid var(--line)}
+.aff-box{padding-block:32px}
 .aff-box h2{font-size:clamp(20px,2.2vw,26px);margin:0 0 12px;display:flex;align-items:center;gap:10px}
 .aff-tag{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:1px 6px;color:var(--sub)}
 .aff-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
@@ -25,7 +26,7 @@ function render(){
   const lang=document.documentElement.lang==='en'?'en':'ja',L=T[lang];
   if(lang===cur)return;cur=lang;
   if(!st){st=document.createElement('style');st.textContent=css;document.head.appendChild(st)}
-  if(!note){note=document.createElement('p');note.className='aff-note';const h=document.querySelector('header');h?h.after(note):document.body.prepend(note)}
+  if(!note){note=document.createElement('p');note.className='aff-note';const h=document.querySelector('header');h&&!h.classList.contains('hero')?h.after(note):document.body.prepend(note)}
   note.textContent=L.note;
   if(!box){box=document.createElement('section');box.className='band aff-box';const f=document.querySelector('footer');f?f.before(box):document.body.append(box)}
   box.innerHTML=`<div class="wrap"><h2>${L.h}<span class="aff-tag">${L.tag}</span></h2><div class="aff-grid">${L.links.map(([i,t,s,h])=>`<a href="${h}" target="_blank" rel="nofollow sponsored noopener"><i aria-hidden="true">${i}</i><span><b>${t}</b><small>${s}</small></span></a>`).join('')}</div>
