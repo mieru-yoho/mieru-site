@@ -8,7 +8,7 @@ X secrets:          X_CLIENT_ID, X_CLIENT_SECRET, X_TOKEN_KEY, and X_REFRESH_TOK
 Bluesky secrets:    BSKY_HANDLE, BSKY_APP_PASSWORD (an app password, not the login password)
 Instagram secrets:  IG_USER_ID, IG_ACCESS_TOKEN
 """
-import base64, hashlib, json, os, re, struct, subprocess, sys, time, urllib.parse, urllib.request
+import base64, hashlib, json, os, re, struct, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 env = os.environ.get
@@ -36,13 +36,20 @@ def encrypt(text):
 
 
 def _swap(rt):
-    cid, sec = env("X_CLIENT_ID"), env("X_CLIENT_SECRET")
-    body = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": rt, "client_id": cid}).encode()
-    auth = base64.b64encode(f"{cid}:{sec}".encode()).decode()
-    req = urllib.request.Request("https://api.x.com/2/oauth2/token", data=body, method="POST",
-                                 headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + auth})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    """Swap the refresh token through the site's /social/token function, which holds the client secret.
+    Both directions are encrypted with X_TOKEN_KEY, so only this workflow can use it."""
+    req = urllib.request.Request("https://mieru-yoho.pages.dev/social/token", data=encrypt(rt).encode(), method="POST",
+                                 headers={"Content-Type": "text/plain", "User-Agent": "mieru-yoho-bot"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(decrypt(r.read().decode()))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")
+        try:
+            body = decrypt(body)
+        except Exception:
+            pass
+        raise RuntimeError(f"token swap failed {e.code}: {body[:300]}")
 
 
 def refresh_x():
@@ -67,7 +74,7 @@ def refresh_x():
 
 
 def post_x():
-    if not all(env(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET", "X_TOKEN_KEY")) or not (os.path.exists(TOKEN_FILE) or env("X_REFRESH_TOKEN")):
+    if not env("X_TOKEN_KEY") or not (os.path.exists(TOKEN_FILE) or env("X_REFRESH_TOKEN")):
         print("X: not connected yet, skipped")
         return
     token = refresh_x()
