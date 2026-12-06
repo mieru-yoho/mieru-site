@@ -24,6 +24,7 @@ button,a.btn{font:inherit;min-height:44px;border-radius:999px;cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="aff.js"></script>
 </head>
 <body>
 
@@ -375,12 +376,13 @@ function render(){
   $('#cl').style.opacity=(cl(1-(top.pct??50)/100)*.95).toFixed(2);
   $('#spots').innerHTML=list.map((r,k)=>{const [n,a,tip]=r.s[lang];
     const route=`https://www.google.com/maps/dir/?api=1&destination=${r.s.lat},${r.s.lng}&travelmode=driving`;
-    const stay=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((lang==='ja'?'ホテル ':'hotels near ')+n)}`;
+    const aff=window.AFF&&AFF.stay(r.s.ja[0],lang);
+    const stay=aff||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((lang==='ja'?'ホテル ':'hotels near ')+n)}`;
     return `<li class="spot"><div class="rk">${k+1}</div>
     <div class="main"><h3>${esc(n)}</h3><p class="meta">${esc(a)} · ${esc(L.toFuji(Math.round(r.s.km)))}${r.dm!=null?' · '+esc(L.dr(r.dm)):''}</p><p class="tip">${esc(tip)}</p>
       <div class="hours">${r.hrs.map(x=>x.s<0?`<div class="past" title="${x.h}:00"></div>`:`<div style="opacity:${(.08+.92*x.s/100).toFixed(2)}" title="${x.h}:00 ${x.s}%"></div>`).join('')}</div>
       <div class="hlab">${r.hrs.map(x=>`<span>${x.h}</span>`).join('')}</div>
-      <div class="acts"><a class="btn pri" href="${route}" target="_blank" rel="noopener">${esc(L.route)}</a><a class="btn" href="${stay}" target="_blank" rel="noopener">${esc(L.stay)}</a></div></div>
+      <div class="acts"><a class="btn pri" href="${route}" target="_blank" rel="noopener">${esc(L.route)}</a><a class="btn" href="${stay}" target="_blank" rel="${aff?'nofollow sponsored noopener':'noopener'}">${esc(L.stay)}${aff?'<small style="margin-left:6px;opacity:.7">PR</small>':''}</a></div></div>
     <div class="pct"><b>${r.pct??'–'}</b><span>%</span><small>${r.pct==null?'':esc(L.bestT(r.best.h))}</small><div class="bar"><i style="width:${r.pct??0}%"></i></div></div></li>`}).join('');
   try{window.__mieru={kind:'fuji',day,sample,updated,top:rows.slice(0,5).map(r=>({ja:r.s.ja[0],en:r.s.en[0],pct:r.pct,h:r.best.h}))}}catch(e){}
 }
