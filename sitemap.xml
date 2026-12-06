@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://mieru-yoho.pages.dev/</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://mieru-yoho.pages.dev/fuji</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://mieru-yoho.pages.dev/meteor</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://mieru-yoho.pages.dev/niji</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://mieru-yoho.pages.dev/fuji?lang=en</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://mieru-yoho.pages.dev/meteor?lang=en</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://mieru-yoho.pages.dev/niji?lang=en</loc><changefreq>daily</changefreq></url>
+</urlset>
