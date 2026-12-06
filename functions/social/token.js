@@ -5,7 +5,7 @@ const b64 = (u8) => btoa(String.fromCharCode(...u8));
 const unb64 = (s) => Uint8Array.from(atob(s.trim()), (c) => c.charCodeAt(0));
 
 async function key(env) {
-  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.X_TOKEN_KEY));
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(env.X_TOKEN_KEY).trim()));
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
