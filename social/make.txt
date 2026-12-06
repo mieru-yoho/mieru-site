@@ -1,9 +1,9 @@
 // Builds today's social posts (text + SVG card) by running the page's own
 // forecast code against the committed data files.
-// Usage: cp social/make.txt /tmp/make.js && node /tmp/make.js fuji|meteor (from the repo root)
+// Usage: cp social/make.txt /tmp/make.js && node /tmp/make.js fuji|meteor|gem (from the repo root)
 const fs = require('fs');
 const path = require('path');
-const kind = process.argv[2] === 'meteor' ? 'meteor' : 'fuji';
+const kind = ['meteor', 'gem'].includes(process.argv[2]) ? process.argv[2] : 'fuji';
 const SITE = 'https://mieru-yoho.pages.dev';
 
 function runPage(file) {
@@ -90,18 +90,51 @@ ${gem ? `<rect x="70" y="720" width="940" height="150" rx="24" fill="#ffd86b" op
   return { x, ig, svg, alt: `今夜の流れ星予報。${rec}` };
 }
 
+// Geminids countdown / peak-night post (Dec 8-14)
+function gemPost(w) {
+  const g = w.__gem, p = g && g.pick;
+  if (!g || !p || g.dG < 0) throw new Error('Geminids section not active');
+  const night = jst().getUTCHours() >= 18;
+  const head = g.dG > 0 ? `🌠 ふたご座流星群2026まで あと${g.dG}日` : night ? '🌠 ふたご座流星群、いま見ごろです' : '🌠 今夜はふたご座流星群の極大！';
+  const when = g.dG > 0 ? '見ごろは12月14日の夜〜15日の明け方。夜が更けるほど増えます' : '21時ごろから明け方まで。夜が更けるほど増えます';
+  const pick = `${g.forecast ? '天気予報込みのおすすめ' : '晴れれば'}：${p.ja}（東京から車で約${dur(p.dm)}、1時間に約${num(p.peak)}個）`;
+  const city = `都心でも1時間に約${num(g.city)}個`;
+  const note = g.forecast ? '雲の予報も反映しています' : '※晴れた場合の目安。3日前から天気予報を反映します';
+  const tip = '防寒をしっかり。街明かりから離れ、目を15分ほど暗さに慣らすと見える数が増えます';
+  const tags = '#ふたご座流星群 #流れ星 #星空 #みえる予報';
+  const x = fitX([head, pick, city, when, note], tags);
+  const ig = [head, '', pick, city, when, '', tip, note, '', '出発地を選べる詳しい予報はプロフィールのリンクから', '', tags + ' #天体観測'].join('\n').replace(/\n{3,}/g, '\n\n');
+  const stars = Array.from({ length: 120 }, (_, i) => { const x = (i * 197) % 1080, y = (i * 113) % 640, rr = (i % 3) * .6 + .6; return `<circle cx="${x}" cy="${y}" r="${rr}" fill="#fff" opacity="${.35 + (i % 5) * .12}"/>`; }).join('');
+  const streaks = [[860, 90, 700, 210], [980, 220, 840, 325], [640, 60, 520, 150], [760, 300, 660, 375]].map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>`).join('');
+  const big = g.dG > 0 ? `あと<tspan font-size="220" fill="#ffd86b">${g.dG}</tspan>日` : night ? 'いま見ごろ' : '今夜 極大';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" font-family="Noto Sans CJK JP, Noto Sans JP, sans-serif">
+<defs><radialGradient id="g" cx=".7" cy="0" r="1.1"><stop offset="0" stop-color="#33318a"/><stop offset=".7" stop-color="#0a0f24"/></radialGradient></defs>
+<rect width="1080" height="1080" fill="url(#g)"/>${stars}${streaks}
+<text x="90" y="130" font-size="46" fill="#a7b0d4" font-weight="700">ふたご座流星群 2026</text>
+<text x="90" y="330" font-size="110" fill="#fff" font-weight="900">${big}</text>
+<text x="90" y="420" font-size="38" fill="#a7b0d4">極大 12月14日の夜〜15日の明け方</text>
+<rect x="70" y="490" width="940" height="250" rx="28" fill="#ffd86b" opacity=".12"/>
+<text x="110" y="560" font-size="38" fill="#ffd86b" font-weight="700">${g.forecast ? '天気予報込みのおすすめ' : '晴れた場合のおすすめ'}</text>
+<text x="110" y="635" font-size="56" fill="#fff" font-weight="900">${esc(p.ja)}</text>
+<text x="110" y="700" font-size="38" fill="#fff">1時間に約${esc(num(p.peak))}個 · 東京から車で約${esc(dur(p.dm))}</text>
+<text x="90" y="820" font-size="40" fill="#fff">都心でも 1時間に約${esc(num(g.city))}個</text>
+<text x="90" y="1010" font-size="32" fill="#a7b0d4">みえる予報 · mieru-yoho.pages.dev</text>
+</svg>`;
+  return { x, ig, svg, alt: `ふたご座流星群2026の予報。${pick}` };
+}
+
 (async () => {
   const w = await runPage(kind === 'fuji' ? 'fuji.html' : 'meteor.html');
   if (!w.__mieru) throw new Error('page did not render');
   if (w.__mieru.sample) throw new Error('forecast data missing (page fell back to sample data)');
-  const p = kind === 'fuji' ? fujiPost(w) : meteorPost(w);
+  const p = kind === 'fuji' ? fujiPost(w) : kind === 'gem' ? gemPost(w) : meteorPost(w);
   fs.mkdirSync('social/out', { recursive: true });
   fs.writeFileSync(`social/out/${kind}.svg`, p.svg);
   const meta = { kind, date: md(), made: new Date().toISOString(), x: p.x, instagram: p.ig, alt: p.alt, image: `${SITE}/social/out/${kind}.png` };
   fs.writeFileSync(`social/out/${kind}.json`, JSON.stringify(meta, null, 1));
   // RSS feed of the latest posts, for RSS-to-social services (e.g. dlvr.it)
   const xe = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const items = ['fuji', 'meteor'].map(k => { try { return JSON.parse(fs.readFileSync(`social/out/${k}.json`, 'utf8')); } catch (e) { return null; } })
+  const items = ['fuji', 'meteor', 'gem'].map(k => { try { return JSON.parse(fs.readFileSync(`social/out/${k}.json`, 'utf8')); } catch (e) { return null; } })
     .filter(Boolean).sort((a, b) => Date.parse(b.made) - Date.parse(a.made));
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>みえる予報</title><link>${SITE}/</link><description>富士山・流れ星・虹が今日どこで見えるか</description><language>ja</language>
