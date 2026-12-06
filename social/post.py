@@ -19,14 +19,22 @@ TOKEN_FILE = "social/x_token.enc"
 MARK_FILE = "social/x_token.src"  # hash of the last X_REFRESH_TOKEN secret that was used
 
 
-def _key():
-    return hashlib.sha256(env("X_TOKEN_KEY").encode()).digest()
+def _key(p=None):
+    p = (env("X_TOKEN_KEY") or "").strip() if p is None else p
+    return hashlib.sha256(p.encode()).digest()
 
 
 def decrypt(blob):
+    """Decrypt with the trimmed passphrase; older blobs may have used it untrimmed or with a newline."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     raw = base64.b64decode(blob.strip())
-    return AESGCM(_key()).decrypt(raw[:12], raw[12:], None).decode()
+    p = env("X_TOKEN_KEY") or ""
+    for cand in dict.fromkeys([p.strip(), p, p.strip() + "\n", p.strip() + "\r\n", p.strip() + " "]):
+        try:
+            return AESGCM(_key(cand)).decrypt(raw[:12], raw[12:], None).decode()
+        except Exception:
+            pass
+    raise ValueError("cannot decrypt: X_TOKEN_KEY differs between GitHub and Cloudflare")
 
 
 def encrypt(text):
