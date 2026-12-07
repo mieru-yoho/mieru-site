@@ -82,7 +82,7 @@ function meteorPost(w) {
 <text x="90" y="300" font-size="190" fill="#ffd86b" font-weight="900">${esc(num(r.peak))}<tspan font-size="60" fill="#fff"> 個／時</tspan></text>
 <text x="90" y="400" font-size="50" fill="#fff" font-weight="700">${esc(r.ja)}</text>
 <text x="90" y="460" font-size="36" fill="#a7b0d4">東京から車で約${esc(dur(r.dm))}</text>
-${n && n.ja !== r.ja ? `<text x="90" y="580" font-size="40" fill="#fff">近場なら ${esc(n.ja)}：約${esc(num(n.peak))}個／時</text>` : ''}
+${n && n.ja !== r.ja && n.peak >= .1 ? `<text x="90" y="580" font-size="40" fill="#fff">近場なら ${esc(n.ja)}：約${esc(num(n.peak))}個／時</text>` : ''}
 <text x="90" y="650" font-size="36" fill="#a7b0d4">${esc(moon)}</text>
 ${gem ? `<rect x="70" y="720" width="940" height="150" rx="24" fill="#ffd86b" opacity=".12"/><text x="100" y="790" font-size="40" fill="#ffd86b" font-weight="900">${g.dG === 0 ? '今夜 ふたご座流星群 極大' : 'ふたご座流星群まで あと' + g.dG + '日'}</text><text x="100" y="845" font-size="34" fill="#fff">晴れれば${esc(g.pick.ja)}で約${esc(num(g.pick.peak))}個／時</text>` : ''}
 <text x="90" y="1010" font-size="32" fill="#a7b0d4">みえる予報 · mieru-yoho.pages.dev</text>
