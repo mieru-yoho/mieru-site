@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>みえる予報</title><link>https://mieru-yoho.pages.dev/</link><description>富士山・流れ星・虹が今日どこで見えるか</description><language>ja</language>
+<item><title>🗻 今日の富士山 見える度 74%（12/12）
+いちばんは本栖湖 中ノ倉峠展望地（16時ごろ）
+くっきり見えそうな一日です
+#富士山 #今日の富士山 #みえる予報</title><description>🗻 今日の富士山 見える度 74%（12/12）
+いちばんは本栖湖 中ノ倉峠展望地（16時ごろ）
+くっきり見えそうな一日です
+#富士山 #今日の富士山 #みえる予報</description><link>https://mieru-yoho.pages.dev/fuji.html</link><guid isPermaLink="false">mieru-fuji-2026-12-11</guid><pubDate>Fri, 11 Dec 2026 22:40:30 GMT</pubDate><enclosure url="https://mieru-yoho.pages.dev/social/out/fuji.png?d=2026-12-11" type="image/png" length="0"/></item>
 <item><title>🌠 今夜の流れ星予報（12/11）
 おすすめ：戦場ヶ原（日光）（東京から車で約3時間15分、1時間に約11個）
 ふたご座流星群の極大まであと3日
@@ -18,11 +25,4 @@
 見ごろは12月14日の夜〜15日の明け方。夜が更けるほど増えます
 ※晴れた場合の目安。3日前から天気予報を反映します
 #ふたご座流星群 #流れ星 #星空 #みえる予報</description><link>https://mieru-yoho.pages.dev/meteor.html</link><guid isPermaLink="false">mieru-gem-2026-12-11</guid><pubDate>Fri, 11 Dec 2026 04:44:51 GMT</pubDate><enclosure url="https://mieru-yoho.pages.dev/social/out/gem.png?d=2026-12-11" type="image/png" length="0"/></item>
-<item><title>🗻 今日の富士山 見える度 50%（12/11）
-いちばんは本栖湖 中ノ倉峠展望地（15時ごろ）
-時間と場所しだいで見えそうです
-#富士山 #今日の富士山 #みえる予報</title><description>🗻 今日の富士山 見える度 50%（12/11）
-いちばんは本栖湖 中ノ倉峠展望地（15時ごろ）
-時間と場所しだいで見えそうです
-#富士山 #今日の富士山 #みえる予報</description><link>https://mieru-yoho.pages.dev/fuji.html</link><guid isPermaLink="false">mieru-fuji-2026-12-10</guid><pubDate>Thu, 10 Dec 2026 22:51:20 GMT</pubDate><enclosure url="https://mieru-yoho.pages.dev/social/out/fuji.png?d=2026-12-10" type="image/png" length="0"/></item>
 </channel></rss>
