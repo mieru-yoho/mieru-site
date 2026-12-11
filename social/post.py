@@ -144,7 +144,7 @@ def post_bluesky():
     img = open(png, "rb").read()
     w, h = struct.unpack(">II", img[16:24])
     blob = bsky_call("com.atproto.repo.uploadBlob", img, tok, "image/png")["blob"]
-    page = "fuji.html" if kind == "fuji" else "meteor.html"
+    page = {"fuji": "fuji", "gem": "geminids"}.get(kind, "meteor")
     label = f"mieru-yoho.pages.dev/{page}"
     text = post["x"].strip()
     link = None
