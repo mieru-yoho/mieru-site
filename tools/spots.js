@@ -51,9 +51,11 @@ ul.near{padding:0;list-style:none;display:grid;gap:8px}ul.near a{display:flex;ju
 ul.near span{color:var(--sub);white-space:nowrap}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .gem{border:2px solid var(--blue)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}summary{font-weight:700;cursor:pointer}details p{margin:8px 0 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}th{font-size:13px;color:var(--sub)}td a{color:var(--ink)}td.n{font-weight:800;color:var(--blue);white-space:nowrap}
 footer{font-size:13px;color:var(--sub);max-width:860px;margin:0 auto;padding:0 max(5vw,16px) 40px}footer a{color:inherit}`;
 
-function page({ title, desc, path, body, star }) {
+function page({ title, desc, path, body, star, ld }) {
   return `<!DOCTYPE html>
 <html lang="ja"${star ? ' class="star"' : ''}>
 <head>
@@ -69,6 +71,7 @@ function page({ title, desc, path, body, star }) {
 <meta property="og:image" content="${SITE}/social/out/${star ? 'meteor' : 'fuji'}.png">
 <meta property="og:site_name" content="みえる予報">
 <meta name="twitter:card" content="summary_large_image">
+${(ld || []).map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\' + 'u003c')}</script>`).join('\n')}
 <style>${CSS}</style>
 <script src="/aff.js"></script>
 </head>
@@ -77,11 +80,14 @@ function page({ title, desc, path, body, star }) {
 <main>
 ${body}
 </main>
-<footer><p>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安で、実際の見え方を保証するものではありません。運転中のスマホ操作はおやめください。</p><p><a href="/">みえる予報 トップ</a> · <a href="/fuji">富士山</a> · <a href="/meteor">流れ星</a> · <a href="/niji">虹</a> · <a href="/spot/">スポット一覧</a></p></footer>
+<footer><p>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安で、実際の見え方を保証するものではありません。運転中のスマホ操作はおやめください。</p><p><a href="/">みえる予報 トップ</a> · <a href="/fuji">富士山</a> · <a href="/meteor">流れ星</a> · <a href="/geminids">ふたご座流星群</a> · <a href="/niji">虹</a> · <a href="/spot/">スポット一覧</a></p></footer>
 </body>
 </html>
 `;
 }
+
+const faq = qa => ({ html: `<h2>よくある質問</h2>${qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`, ld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } });
+const crumbLd = items => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
 
 const bars = (hrs, key, max) => `<div class="bars">${hrs.map(x => x[key] < 0 ? '<i class="past"></i>' : `<i style="height:${Math.max(4, Math.round(100 * x[key] / Math.max(1e-9, max)))}%" title="${x.h}時"></i>`).join('')}</div><div class="lab"><span>${hrs[0].h}時</span><span>${hrs[Math.floor(hrs.length / 2)].h}時</span><span>${hrs[hrs.length - 1].h}時</span></div>`;
 
@@ -97,6 +103,14 @@ function fujiPages(F) {
     const days = s.d.map((d, o) => `<div class="day"><small>${esc(dayLab(o))}</small><b>${d.pct ?? '–'}<span>%</span></b><p>${d.pct == null ? '見ごろの時間は終わりました' : `いちばん見えやすいのは${d.best.h}時ごろ`}</p>${bars(d.hrs, 's', 100)}</div>`).join('');
     const near = F.spots.filter(x => x !== s).map(x => ({ x, km: hav(s, x) })).sort((a, b) => a.km - b.km).slice(0, 4)
       .map(({ x, km }) => `<li><a href="/spot/fuji-${x.id}">${esc(x.ja[0])}<span>${Math.round(km)}km · 今日 ${x.d[0].pct ?? '–'}%</span></a></li>`).join('');
+    const d0 = s.d.find(d => d.pct != null);
+    const best = Math.max(...F.MF), bestM = F.MF.indexOf(best) + 1, worst = Math.min(...F.MF), worstM = F.MF.indexOf(worst) + 1;
+    const fq = faq([
+      [`${name}から富士山が見えやすい時間は？`, `一般に、空気が冷えて澄んでいる早朝から午前中が見えやすく、昼に向けて雲やかすみが出やすくなります（日によって変わります）。${d0 ? `この予報では${dayLab(s.d.indexOf(d0)).replace(/（.*/, '')}は${d0.best.h}時ごろがいちばん見えやすい見込みです。` : ''}`],
+      ['富士山が見えやすい季節はいつ？', `冬です。富士市の毎朝8時の観測（2015〜2024年）では、全体が見えた日は${bestM}月が平均${best}%でいちばん多く、${worstM}月は${worst}%でいちばん少なくなっています。`],
+      [`${name}へのアクセスは？`, `${area}にあり、東京駅から車で約${dur(driveMin(TOKYO, s))}が目安です（渋滞や休憩は含みません）。`],
+      ['予報はいつ更新されますか？', 'ノルウェー気象研究所（MET Norway）の予報データをもとに、3時間ごとに自動で更新しています。']
+    ]);
     const body = `<p class="crumb"><a href="/">みえる予報</a> › <a href="/fuji">富士山</a> › ${esc(name)}</p>
 <h1>${esc(name)}から富士山は見える？</h1>
 <p class="meta">${esc(area)} · 富士山まで約${Math.round(s.km)}km · 東京から車で約${dur(driveMin(TOKYO, s))}${F.updated ? ` · ${esc(F.updated)}更新` : ''}</p>
@@ -109,8 +123,9 @@ function fujiPages(F) {
 <h2>見える度の出し方</h2>
 <p>富士山頂付近の雲の量、${esc(name)}側の雲と雨、富士山までの距離と湿度から推定した「かすみ」を組み合わせて、1時間ごとの見える度を出しています。予報データは3時間ごとに更新されます。</p>
 <h2>近くの展望スポット</h2>
-<ul class="near">${near}</ul>`;
-    out.push({ path, title, html: page({ title, desc, path, body }) });
+<ul class="near">${near}</ul>
+${fq.html}`;
+    out.push({ path, title, html: page({ title, desc, path, body, ld: [fq.ld, crumbLd([['みえる予報', '/'], ['富士山', '/fuji'], [name, '/' + path]])] }) });
   }
   return out;
 }
@@ -121,13 +136,19 @@ function starPages(M) {
   for (const p of M.spots) {
     const [name, area, memo] = p.ja, path = `spot/star-${p.slug}`, dm = driveMin(TOKYO, p);
     const t = p.d[0];
-    const title = `${name}の星空・流れ星予報｜今夜は何個見える？｜みえる予報`;
+    const title = `${name}で流れ星は見える？今夜の星空・流れ星予報｜みえる予報`;
     const desc = `${name}（${area}）で今夜、流れ星が1時間に何個見えるかを予報。雲・月明かり・空の暗さから計算し、見ごろの時間も表示。東京から車で約${dur(dm)}。毎日自動更新。`;
     const mx = Math.max(.1, ...p.d.flatMap(d => d.hrs.map(x => x.r)));
     const days = p.d.map((d, o) => `<div class="day"><small>${esc(dayLab(o).replace('今日', '今夜').replace('明日', '明日の夜').replace('あさって', 'あさっての夜'))}</small><b>${num(d.peak)}<span>個／時</span></b><p>${d.peak >= .05 ? `いちばん多いのは${d.best.h}時ごろ` : '雲や月明かりで厳しそう'}</p>${bars(d.hrs, 'r', mx)}</div>`).join('');
-    const gem = p.g ? `<div class="box gem"><h2 style="margin:0 0 6px">ふたご座流星群2026（12月14日の夜〜15日明け方）</h2><p style="margin:0">${M.dG > 0 ? `極大まであと${M.dG}日。` : '今夜が極大です。'}${name}では${M.dG <= 2 ? '天気予報込みで' : '晴れれば'}1時間に約${num(p.g.peak)}個、いちばん多いのは${p.g.best.h}時ごろの見込みです。</p></div>` : '';
+    const gem = p.g ? `<div class="box gem"><h2 style="margin:0 0 6px">ふたご座流星群2026（12月14日の夜〜15日明け方）</h2><p style="margin:0">${M.dG > 0 ? `極大まであと${M.dG}日。` : '今夜が極大です。'}${name}では${M.dG <= 2 ? '天気予報込みで' : '晴れれば'}1時間に約${num(p.g.peak)}個、いちばん多いのは${p.g.best.h}時ごろの見込みです。<a href="/geminids">ふたご座流星群のおすすめ観測地ランキング →</a></p></div>` : '';
     const near = M.spots.filter(x => x !== p).map(x => ({ x, km: hav(p, x) })).sort((a, b) => a.km - b.km).slice(0, 4)
       .map(({ x, km }) => `<li><a href="/spot/star-${x.slug}">${esc(x.ja[0])}<span>${Math.round(km)}km · 今夜 ${num(x.d[0].peak)}個／時</span></a></li>`).join('');
+    const fq = faq([
+      [`${name}で流れ星がいちばん多く見える時間は？`, `${t.peak >= .05 ? `今夜は${t.best.h}時ごろがいちばん多い予報です。` : ''}一般に、流れ星は夜が更けるほど増え、真夜中から明け方にかけてが見ごろです。月が出ている時間は見える数が減ります。`],
+      [`${name}の空の暗さは？`, `${dark(p.lm)}で、肉眼で見える星の限界はおよそ${p.lm.toFixed(1)}等級です。数字が大きいほど暗い星まで見え、流れ星も多く見えます。`],
+      ['流れ星をたくさん見るコツは？', '街明かりの少ない場所で、スマホの画面を見ずに目を15分ほど暗さに慣らします。寝転ぶかリクライニングできるいすで、空の広い範囲をぼんやり眺めるのがコツです。冬は真冬の服装で、カイロや温かい飲み物を用意しましょう。'],
+      [`東京から${name}までどのくらい？`, `${area}にあり、東京駅から車で約${dur(dm)}が目安です（渋滞や休憩は含みません）。${p.ice ? '冬は路面凍結やチェーン規制に注意してください。' : ''}`]
+    ]);
     const body = `<p class="crumb"><a href="/">みえる予報</a> › <a href="/meteor">流れ星</a> › ${esc(name)}</p>
 <h1>${esc(name)}の星空・流れ星予報</h1>
 <p class="meta">${esc(area)} · ${dark(p.lm)} · 東京から車で約${dur(dm)}${M.updated ? ` · ${esc(M.updated)}更新` : ''}</p>
@@ -139,10 +160,56 @@ ${gem}
 <h2>流れ星の数の出し方</h2>
 <p>その夜に活動している流星群の出現数に、放射点の高さ、月明かり、薄明、場所ごとの空の暗さ（見える星の限界等級）、雲の量を掛け合わせて、1時間に見える数を出しています。見る場所が暗いほど、目が暗さに慣れるほど数は増えます。</p>
 <h2>近くの星空スポット</h2>
-<ul class="near">${near}</ul>`;
-    out.push({ path, title, html: page({ title, desc, path, body, star: true }) });
+<ul class="near">${near}</ul>
+${fq.html}`;
+    out.push({ path, title, html: page({ title, desc, path, body, star: true, ld: [fq.ld, crumbLd([['みえる予報', '/'], ['流れ星', '/meteor'], [name, '/' + path]])] }) });
   }
   return out;
+}
+
+function geminidsPage(M) {
+  const path = 'geminids';
+  const live = M.gemOn && M.spots.some(p => p.g);
+  const cmp = p => /^比較用/.test(p.ja[2]);
+  const city = M.spots.find(p => p.ja[0].startsWith('東京'));
+  const rank = live ? M.spots.filter(p => p.g && !cmp(p)).map(p => ({ p, dm: driveMin(TOKYO, p) })).sort((a, b) => b.p.g.peak - a.p.g.peak).slice(0, 12) : [];
+  const fc = live && M.dG <= 2;
+  const status = !live ? '2026年の極大は終わりました。次の極大は2027年12月14日ごろです。下の見方やコツは毎年使えます。'
+    : M.dG > 0 ? `極大まであと${M.dG}日。${fc ? '天気予報も反映した' : '晴れた場合の'}見込みで、いちばんのおすすめは${rank[0].p.ja[0]}（1時間に約${num(rank[0].p.g.peak)}個）です。`
+    : `今夜が極大です。${rank[0] ? `天気予報込みのおすすめは${rank[0].p.ja[0]}（1時間に約${num(rank[0].p.g.peak)}個）。` : ''}`;
+  const rows = rank.map(({ p, dm }, i) => `<tr><td>${i + 1}</td><td><a href="/spot/star-${p.slug}">${esc(p.ja[0])}</a><br><small style="color:var(--sub)">${esc(p.ja[1])} · 東京から約${dur(dm)}</small></td><td class="n">${num(p.g.peak)}個/時</td><td>${p.g.peak >= .05 ? p.g.best.h + '時ごろ' : '–'}</td></tr>`).join('');
+  const qa = [
+    ['ふたご座流星群2026はいつ見える？', '2026年の極大は12月14日の夜から15日の明け方です。前後の12月13日〜15日の夜も、いつもより多くの流れ星が見られます。'],
+    ['何時ごろがいちばん見える？', `21時ごろから見え始め、放射点が高く昇る真夜中から明け方にかけてがいちばん多くなります。${rank[0] && rank[0].p.g.peak >= .05 ? `この予報では、${rank[0].p.ja[0]}は${rank[0].p.g.best.h}時ごろがピークの見込みです。` : ''}`],
+    ['どの方角を見ればいい？', '流れ星は空のどこにでも流れるので、方角にこだわらず空の広い範囲を見るのがいちばんです。放射点のふたご座は、21時ごろは東の空、真夜中ごろは南の高い空にあります。'],
+    ['1時間に何個くらい見える？', `暗い空で条件がよければ1時間に数十個見えることもあります。街明かりの多い都心では明るい流れ星だけになり、${city && city.g ? `この予報では約${num(city.g.peak)}個です` : '数は大きく減ります'}。`],
+    ['2026年の月明かりは？', '2026年の極大のころは細い月が宵のうちに沈むため、月明かりの影響が少ない好条件です。'],
+    ['見るときに気をつけることは？', '12月の夜は氷点下になる場所も多いので、真冬の服装とカイロ、温かい飲み物を用意しましょう。山道は路面凍結やチェーン規制に注意し、私有地や駐車禁止の場所には入らないでください。']
+  ];
+  const fq = faq(qa);
+  const event = { '@context': 'https://schema.org', '@type': 'Event', name: 'ふたご座流星群 2026（極大）', startDate: '2026-12-14T18:00:00+09:00', endDate: '2026-12-15T06:00:00+09:00',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', isAccessibleForFree: true,
+    location: { '@type': 'Place', name: '日本全国（関東周辺のおすすめ観測地はページ内のランキング）', address: { '@type': 'PostalAddress', addressCountry: 'JP' } },
+    description: '三大流星群のひとつ、ふたご座流星群の極大。暗い空では1時間に数十個の流れ星が見られることもあります。', image: [`${SITE}/social/out/gem.png`],
+    organizer: { '@type': 'Organization', name: 'みえる予報', url: SITE + '/' } };
+  const title = 'ふたご座流星群2026はどこで見れる？時間・方角・おすすめ観測地ランキング｜みえる予報';
+  const desc = `ふたご座流星群2026（12月14日夜〜15日明け方が極大）の見える時間・方角と、関東周辺の観測地ごとに1時間に何個見えるかの予報ランキング。${live ? status : ''}3時間ごとに自動更新。`;
+  const body = `<p class="crumb"><a href="/">みえる予報</a> › <a href="/meteor">流れ星</a> › ふたご座流星群2026</p>
+<h1>ふたご座流星群2026はどこで見れる？</h1>
+<p class="meta">極大：2026年12月14日（月）の夜〜15日（火）の明け方${M.updated ? ` · ${esc(M.updated)}更新` : ''}</p>
+<div class="box gem"><p style="margin:0;font-size:18px"><b style="font-size:inherit;color:var(--blue)">${live ? (M.dG > 0 ? `あと${M.dG}日` : '今夜が極大') : '2026年は終了'}</b> ${esc(status)}</p></div>
+${live ? `<h2>おすすめ観測地ランキング（${fc ? '天気予報込み' : '晴れた場合'}）</h2>
+<table><tr><th>#</th><th>場所</th><th>極大の夜</th><th>ピーク</th></tr>${rows}</table>
+<p class="meta" style="margin-top:8px">${fc ? '雲の予報も反映しています。' : '極大の3日前から天気予報を反映します。'}${city && city.g ? `比較：東京の都心は1時間に約${num(city.g.peak)}個。` : ''}出発地を選んで比べたいときは<a href="/meteor" style="color:inherit">流れ星予報</a>へ。</p>` : ''}
+<div class="acts"><a class="pri" href="/meteor">出発地を選んで今夜の予報を見る</a><a href="/spot/">星空スポット一覧</a></div>
+<h2>見ごろの時間と方角</h2>
+<p>ふたご座流星群は、夜の早い時間から見え始めるのが特徴です。21時ごろから流れ始め、放射点（ふたご座のカストル付近）が高く昇る真夜中から明け方にかけて数が増えます。流れ星は放射点から四方に飛び出すように流れるので、放射点だけを見つめる必要はありません。空の広い範囲をぼんやり眺めるのがいちばんたくさん見つけるコツです。</p>
+<h2>たくさん見るためのコツ</h2>
+<p>街明かりから離れた暗い場所を選び、スマホの画面を見ずに目を15分ほど暗さに慣らしましょう。寝転ぶかリクライニングできるいすを使うと首が疲れません。12月の夜は冷え込むので、真冬の服装・手袋・カイロ・温かい飲み物を用意してください。</p>
+<h2>予報の出し方</h2>
+<p>流星群ごとの出現数（ZHR）に、放射点の高さ、月明かり、薄明、場所ごとの空の暗さ、雲の量（極大の3日前から）を掛け合わせて、1時間に見える数を出しています。予報データは3時間ごとに更新されます。</p>
+${fq.html}`;
+  return { path, title, html: page({ title, desc, path, body, star: true, ld: [event, fq.ld, crumbLd([['みえる予報', '/'], ['流れ星', '/meteor'], ['ふたご座流星群2026', '/geminids']])] }) };
 }
 
 (async () => {
@@ -153,11 +220,13 @@ ${gem}
   const pages = [...fujiPages(F), ...starPages(M)];
   fs.mkdirSync('spot', { recursive: true });
   for (const p of pages) fs.writeFileSync(p.path + '.html', p.html);
-  const list = (pre, arr) => arr.filter(p => p.path.startsWith('spot/' + pre)).map(p => `<li><a href="/${p.path}">${esc(p.title.split(/[のか]ら?富士山|の星空/)[0])}</a></li>`).join('');
+  const list = (pre, arr) => arr.filter(p => p.path.startsWith('spot/' + pre)).map(p => `<li><a href="/${p.path}">${esc(p.title.split(/から富士山|で流れ星/)[0])}</a></li>`).join('');
   const idx = page({ title: 'スポット一覧｜富士山の展望地・星空スポットの予報｜みえる予報', desc: '富士山が見える展望スポットと、流れ星が見える関東周辺の星空スポットの一覧。スポットごとに今日・明日の予報を毎日更新。', path: 'spot/',
     body: `<p class="crumb"><a href="/">みえる予報</a> › スポット一覧</p><h1>スポット一覧</h1><h2>富士山が見える展望スポット</h2><ul class="near">${list('fuji-', pages)}</ul><h2>流れ星・星空スポット</h2><ul class="near">${list('star-', pages)}</ul>` });
   fs.writeFileSync('spot/index.html', idx);
-  const urls = ['/', '/fuji', '/meteor', '/niji', '/fuji?lang=en', '/meteor?lang=en', '/niji?lang=en', '/spot/', ...pages.map(p => '/' + p.path)];
+  const gp = geminidsPage(M);
+  fs.writeFileSync('geminids.html', gp.html);
+  const urls = ['/', '/fuji', '/meteor', '/geminids', '/niji', '/fuji?lang=en', '/meteor?lang=en', '/niji?lang=en', '/spot/', ...pages.map(p => '/' + p.path)];
   fs.writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><changefreq>daily</changefreq></url>`).join('\n')}\n</urlset>\n`);
   console.log(`wrote ${pages.length} spot pages`);
 })().catch(e => { console.error(e); process.exit(1); });
