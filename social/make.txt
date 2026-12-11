@@ -96,7 +96,7 @@ function gemPost(w) {
   if (!g || !p || g.dG < 0) throw new Error('Geminids section not active');
   const night = jst().getUTCHours() >= 18;
   const hh = jst().getUTCHours(), hl = hh === 0 ? '0時' : hh + '時';
-  const head = g.dG > 0 ? `🌠 ふたご座流星群2026まで あと${g.dG}日` : night ? `🌠 ふたご座流星群、いま見ごろです（${hl}の予報）` : '🌠 今夜はふたご座流星群の極大！';
+  const head = g.dG === 1 && night ? '🌠 今夜もふたご座流星群が見えます（極大は明日の夜）' : g.dG > 0 ? `🌠 ふたご座流星群2026まで あと${g.dG}日` : night ? `🌠 ふたご座流星群、いま見ごろです（${hl}の予報）` : '🌠 今夜はふたご座流星群の極大！';
   const when = g.dG > 0 ? '見ごろは12月14日の夜〜15日の明け方。夜が更けるほど増えます' : '21時ごろから明け方まで。夜が更けるほど増えます';
   const pick = `${g.forecast ? '天気予報込みのおすすめ' : '晴れれば'}：${p.ja}（東京から車で約${dur(p.dm)}、1時間に約${num(p.peak)}個）`;
   const city = `都心でも1時間に約${num(g.city)}個`;
