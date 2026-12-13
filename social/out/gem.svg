@@ -7,7 +7,7 @@
 <rect x="70" y="490" width="940" height="250" rx="28" fill="#ffd86b" opacity=".12"/>
 <text x="110" y="560" font-size="38" fill="#ffd86b" font-weight="700">天気予報込みのおすすめ</text>
 <text x="110" y="635" font-size="56" fill="#fff" font-weight="900">堂平山（ときがわ町）</text>
-<text x="110" y="700" font-size="38" fill="#fff">1時間に約37個 · 東京から車で約1時間43分</text>
-<text x="90" y="820" font-size="40" fill="#fff">都心でも 1時間に約0.1個</text>
+<text x="110" y="700" font-size="38" fill="#fff">1時間に約40個 · 東京から車で約1時間43分</text>
+<text x="90" y="820" font-size="40" fill="#fff">都心でも 1時間に約0.0個</text>
 <text x="90" y="1010" font-size="32" fill="#a7b0d4">みえる予報 · mieru-yoho.pages.dev</text>
 </svg>
