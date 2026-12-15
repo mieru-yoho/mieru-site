@@ -116,7 +116,7 @@ function fujiPages(F) {
 <p class="meta">${esc(area)} · 富士山まで約${Math.round(s.km)}km · 東京から車で約${dur(driveMin(TOKYO, s))}${F.updated ? ` · ${esc(F.updated)}更新` : ''}</p>
 <p>${esc(tip)}</p>
 <div class="days">${days}</div>
-<div class="acts"><a class="pri" href="${route(s)}" target="_blank" rel="noopener">ルート案内</a><a id="stay" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('ホテル ' + name)}" target="_blank" rel="noopener">周辺の宿</a><a href="/fuji">ほかのスポットと比べる</a></div>
+<div class="acts"><a class="pri" href="${route(s)}" target="_blank" rel="noopener">ルート案内</a><a id="stay" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('ホテル ' + name)}" target="_blank" rel="noopener">周辺の宿</a><a href="/fuji-best">見える場所ランキング</a></div>
 <script>try{var u=window.AFF&&AFF.stay(${JSON.stringify(name)},'ja');if(u){var a=document.getElementById('stay');a.href=u;a.rel='nofollow sponsored noopener';a.textContent='周辺の宿（PR）'}}catch(e){}</script>
 <h2>${nowM + 1}月の富士山はどのくらい見える？</h2>
 <div class="box"><p style="margin:0">富士市の毎朝8時の観測（2015〜2024年）では、${nowM + 1}月に富士山の全体が見えた日は平均${F.MF[nowM]}%、一部だけ見えた日も含めると${F.MF[nowM] + F.MP[nowM]}%です。空気が乾く冬の朝ほど見えやすく、夏は雲やかすみで見えにくくなります。</p></div>
@@ -212,6 +212,35 @@ ${fq.html}`;
   return { path, title, html: page({ title, desc, path, body, star: true, ld: [event, fq.ld, crumbLd([['みえる予報', '/'], ['流れ星', '/meteor'], ['ふたご座流星群2026', '/geminids']])] }) };
 }
 
+function fujiBestPage(F) {
+  const path = 'fuji-best', nowM = jst().getUTCMonth();
+  const day = o => F.spots.map(s => ({ s, d: s.d[o] })).filter(x => x.d.pct != null).sort((a, b) => b.d.pct - a.d.pct);
+  const top = [0, 1, 2].map(day);
+  const lead = top[0][0] ? `${dayLab(0).replace(/（.*/, '')}いちばん見えやすいのは${top[0][0].s.ja[0]}（見える度${top[0][0].d.pct}%・${top[0][0].d.best.h}時ごろ）` : (top[1][0] ? `明日いちばん見えやすいのは${top[1][0].s.ja[0]}（見える度${top[1][0].d.pct}%）` : '');
+  const table = o => top[o].length ? `<h2>${esc(dayLab(o))}のランキング</h2><table><tr><th>#</th><th>場所</th><th>見える度</th><th>見ごろ</th></tr>${top[o].map(({ s, d }, i) => `<tr><td>${i + 1}</td><td><a href="/spot/fuji-${s.id}">${esc(s.ja[0])}</a><br><small style="color:var(--sub)">${esc(s.ja[1])} · 東京から約${dur(driveMin(TOKYO, s))}</small></td><td class="n">${d.pct}%</td><td>${d.best.h}時ごろ</td></tr>`).join('')}</table>` : '';
+  const mx = Math.max(...F.MF.map((v, i) => v + F.MP[i]));
+  const months = `<div class="box"><div style="display:flex;align-items:flex-end;gap:6px;height:140px">${F.MF.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%" title="${i + 1}月 全体${v}%・一部${F.MP[i]}%"><div style="height:${Math.round(100 * F.MP[i] / mx)}%;background:var(--line);border-radius:3px 3px 0 0"></div><div style="height:${Math.round(100 * v / mx)}%;background:var(--blue)"></div></div>`).join('')}</div><div style="display:flex;gap:6px;font-size:11px;color:var(--sub)">${F.MF.map((_, i) => `<span style="flex:1;text-align:center${i === nowM ? ';font-weight:800;color:var(--ink)' : ''}">${i + 1}</span>`).join('')}</div><p class="meta" style="margin:8px 0 0">濃い色＝全体が見えた日、薄い色＝一部だけ見えた日（富士市・毎朝8時の観測、2015〜2024年の平均）。</p></div>`;
+  const best = Math.max(...F.MF), bestM = F.MF.indexOf(best) + 1;
+  const fq = faq([
+    ['富士山がいちばん見える季節は？', `冬です。全体が見えた日は${bestM}月が平均${best}%でいちばん多く、12〜2月は空気が乾いて澄んだ日が続きます。夏は雲やかすみで見えにくくなります。`],
+    ['何時ごろが見えやすい？', '空気が冷えて澄む早朝から午前中が見えやすく、昼に向けて雲が出やすくなります。夕方に雲が切れて、夕焼けの富士山が見えることもあります。'],
+    ['東京から見える？', '冬の晴れた朝は、東京都内の高台や高層の展望台からも見えることがあります。くっきり見たいなら、山中湖・河口湖・箱根などの展望スポットがおすすめです。'],
+    ['見える度はどうやって出している？', '富士山頂付近の雲、展望スポット側の雲と雨、富士山までの距離と湿度から推定した「かすみ」を組み合わせて、1時間ごとに計算しています。予報データはノルウェー気象研究所（MET Norway）のもので、3時間ごとに更新します。']
+  ]);
+  const title = '今日・明日、富士山がいちばん見える場所ランキング｜見える度予報｜みえる予報';
+  const desc = `富士山の展望スポット${F.spots.length}か所を、今日・明日・あさっての「見える度」で毎日ランキング。${lead ? lead + '。' : ''}月別の見える確率も。3時間ごとに自動更新。`;
+  const body = `<p class="crumb"><a href="/">みえる予報</a> › <a href="/fuji">富士山</a> › 見える場所ランキング</p>
+<h1>今日、富士山がいちばん見える場所は？</h1>
+<p class="meta">${F.spots.length}か所の展望スポットを毎日比較${F.updated ? ` · ${esc(F.updated)}更新` : ''}</p>
+${lead ? `<div class="box gem"><p style="margin:0;font-size:18px">${esc(lead)}。</p></div>` : ''}
+${table(0)}${table(1)}${table(2)}
+<div class="acts"><a class="pri" href="/fuji">現在地から近い順に見る</a><a href="/spot/">展望スポット一覧</a></div>
+<h2>月別の見える確率</h2>
+${months}
+${fq.html}`;
+  return { path, title, html: page({ title, desc, path, body, ld: [fq.ld, crumbLd([['みえる予報', '/'], ['富士山', '/fuji'], ['見える場所ランキング', '/fuji-best']])] }) };
+}
+
 (async () => {
   const fw = await runPage('fuji.html'), mw = await runPage('meteor.html');
   const F = fw.__spots && fw.__spots(), M = mw.__spots && mw.__spots();
@@ -226,7 +255,8 @@ ${fq.html}`;
   fs.writeFileSync('spot/index.html', idx);
   const gp = geminidsPage(M);
   fs.writeFileSync('geminids.html', gp.html);
-  const urls = ['/', '/fuji', '/meteor', '/geminids', '/niji', '/fuji?lang=en', '/meteor?lang=en', '/niji?lang=en', '/spot/', ...pages.map(p => '/' + p.path)];
+  fs.writeFileSync('fuji-best.html', fujiBestPage(F).html);
+  const urls = ['/', '/fuji', '/fuji-best', '/meteor', '/geminids', '/niji', '/fuji?lang=en', '/meteor?lang=en', '/niji?lang=en', '/spot/', ...pages.map(p => '/' + p.path)];
   fs.writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><changefreq>daily</changefreq></url>`).join('\n')}\n</urlset>\n`);
   console.log(`wrote ${pages.length} spot pages`);
 })().catch(e => { console.error(e); process.exit(1); });
