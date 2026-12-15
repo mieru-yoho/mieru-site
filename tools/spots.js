@@ -216,7 +216,10 @@ function fujiBestPage(F) {
   const path = 'fuji-best', nowM = jst().getUTCMonth();
   const day = o => F.spots.map(s => ({ s, d: s.d[o] })).filter(x => x.d.pct != null).sort((a, b) => b.d.pct - a.d.pct);
   const top = [0, 1, 2].map(day);
-  const lead = top[0][0] ? `${dayLab(0).replace(/（.*/, '')}いちばん見えやすいのは${top[0][0].s.ja[0]}（見える度${top[0][0].d.pct}%・${top[0][0].d.best.h}時ごろ）` : (top[1][0] ? `明日いちばん見えやすいのは${top[1][0].s.ja[0]}（見える度${top[1][0].d.pct}%）` : '');
+  const t0 = top[0][0], t1 = top[1][0];
+  const lead = t0 && t0.d.pct >= 30 ? `${dayLab(0).replace(/（.*/, '')}いちばん見えやすいのは${t0.s.ja[0]}（見える度${t0.d.pct}%・${t0.d.best.h}時ごろ）`
+    : t1 && t1.d.pct >= 30 ? `${t0 ? '今日はどこも見えにくそうです。' : ''}明日いちばん見えやすいのは${t1.s.ja[0]}（見える度${t1.d.pct}%・${t1.d.best.h}時ごろ）`
+    : t0 || t1 ? '今日・明日はどこも見えにくそうです。雲が切れる時間をねらうなら、下のランキングの上位から' : '';
   const table = o => top[o].length ? `<h2>${esc(dayLab(o))}のランキング</h2><table><tr><th>#</th><th>場所</th><th>見える度</th><th>見ごろ</th></tr>${top[o].map(({ s, d }, i) => `<tr><td>${i + 1}</td><td><a href="/spot/fuji-${s.id}">${esc(s.ja[0])}</a><br><small style="color:var(--sub)">${esc(s.ja[1])} · 東京から約${dur(driveMin(TOKYO, s))}</small></td><td class="n">${d.pct}%</td><td>${d.best.h}時ごろ</td></tr>`).join('')}</table>` : '';
   const mx = Math.max(...F.MF.map((v, i) => v + F.MP[i]));
   const months = `<div class="box"><div style="display:flex;align-items:flex-end;gap:6px;height:140px">${F.MF.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%" title="${i + 1}月 全体${v}%・一部${F.MP[i]}%"><div style="height:${Math.round(100 * F.MP[i] / mx)}%;background:var(--line);border-radius:3px 3px 0 0"></div><div style="height:${Math.round(100 * v / mx)}%;background:var(--blue)"></div></div>`).join('')}</div><div style="display:flex;gap:6px;font-size:11px;color:var(--sub)">${F.MF.map((_, i) => `<span style="flex:1;text-align:center${i === nowM ? ';font-weight:800;color:var(--ink)' : ''}">${i + 1}</span>`).join('')}</div><p class="meta" style="margin:8px 0 0">濃い色＝全体が見えた日、薄い色＝一部だけ見えた日（富士市・毎朝8時の観測、2015〜2024年の平均）。</p></div>`;
