@@ -4,6 +4,7 @@ and write data/<site>.json for the pages (96 hours from today 00:00 JST).
 Data: MET Norway Locationforecast 2.0, CC BY 4.0 (https://api.met.no/).
 """
 import json, os, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 UA = "mieru-yoho/1.0 https://github.com/mieru-yoho"
@@ -67,11 +68,10 @@ def main():
     os.makedirs("data", exist_ok=True)
     now = datetime.now(JST)
     t0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    for site, plist in pts.items():
-        points = []
-        for lat, lon in plist:
-            points.append(series(get(lat, lon), t0))
-            time.sleep(0.2)
+    # 4件ずつ並列に取得する（MET Norway の上限は毎秒20件。1件ずつだと約2分かかり、Actions の時間を使いすぎるため）
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = {site: list(ex.map(lambda p: series(get(p[0], p[1]), t0), plist)) for site, plist in pts.items()}
+    for site, points in results.items():
         json.dump({"updated": now.isoformat(timespec="minutes"), "t0": t0.isoformat(),
                    "source": "MET Norway (CC BY 4.0)", "points": points},
                   open(f"data/{site}.json", "w"), separators=(",", ":"))
