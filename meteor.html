@@ -185,7 +185,8 @@ a.btn{display:inline-flex;align-items:center;padding:0 16px;text-decoration:none
   <h2 data-i="calH">これからの流星群</h2>
   <p class="lede" data-i="calP">極大の夜の月明かりもあわせて表示。月が明るいと暗い流れ星が見えなくなります。</p>
   <div class="cards" id="cards"></div>
-  <p class="cnote" data-i="calNote">ふたご座流星群の極大時刻は国立天文台の発表（12月14日23時ごろ）。ほかの日付と1時間あたりの最大数は、例年の目安です。</p>
+  <p class="gnote"><a href="/quadrantids" style="color:inherit;font-weight:700">しぶんぎ座流星群2027（1月3日夜〜4日未明）のおすすめ観測地ランキング →</a></p>
+  <p class="cnote" data-i="calNote">ふたご座流星群（12月14日23時ごろ）としぶんぎ座流星群（1月4日12時ごろ）の極大時刻は国立天文台の発表。ほかの日付と1時間あたりの最大数は、例年の目安です。</p>
 </div></section>
 
 <style>
@@ -257,7 +258,7 @@ const J=(y,m,d,h=0)=>Date.UTC(y,m-1,d,h-9);
 const SHOWERS=[
  {id:'gem',p:J(2026,12,14,23),z:150,ra:112,de:33,a:J(2026,12,4),b:J(2026,12,20),w1:2.5,w2:.9,exact:true,ja:'ふたご座流星群',en:'Geminids'},
  {id:'urs',p:J(2026,12,22,22),z:10,ra:217,de:76,a:J(2026,12,17),b:J(2026,12,26),w1:1,w2:1,ja:'こぐま座流星群',en:'Ursids'},
- {id:'qua',p:J(2027,1,4,6),z:110,ra:230,de:49,a:J(2026,12,28),b:J(2027,1,12),w1:.5,w2:.5,ja:'しぶんぎ座流星群',en:'Quadrantids'},
+ {id:'qua',p:J(2027,1,4,12),z:80,ra:230,de:49,a:J(2026,12,28),b:J(2027,1,12),w1:.3,w2:.3,exact:true,ja:'しぶんぎ座流星群',en:'Quadrantids'},
  {id:'lyr',p:J(2027,4,23,3),z:18,ra:271,de:34,a:J(2027,4,14),b:J(2027,4,30),w1:1,w2:1,ja:'4月こと座流星群',en:'Lyrids'},
  {id:'eta',p:J(2027,5,6,4),z:50,ra:338,de:-1,a:J(2027,4,19),b:J(2027,5,28),w1:4,w2:4,ja:'みずがめ座η流星群',en:'Eta Aquariids'},
  {id:'per',p:J(2027,8,13,3),z:100,ra:48,de:58,a:J(2027,7,17),b:J(2027,8,24),w1:2.5,w2:1.2,ja:'ペルセウス座流星群',en:'Perseids'},
@@ -275,7 +276,7 @@ const T={
   gH:'ふたご座流星群 2026 特集',gP:'1年でいちばん多く流れる流星群。今年は月明かりの影響が小さい好条件です。',gCd:n=>n>0?`あと${n}<span>日</span>`:(n===0?'今夜<span>極大</span>':'活動中'),
   gDl:(mp,mt)=>[['極大','12月14日（月）23時ごろ'],['見ごろ','14日の夜〜15日の明け方'],['月',`輝面${mp}%・${mt}ごろに沈む`],['活動期間','12月4日〜20日ごろ']],
   gbH:'極大の夜、晴れたら1時間に何個？',ghH:n=>`${n}：時間ごとの予想（晴れた場合）`,gN:d=>`${d}の夜`,gNoteC:'極大の夜の天気は3日前から予報に反映します。今は「晴れた場合」の数です。数は最も多い時間帯の目安です。',gNoteF:'極大の夜まで3日を切ったので、雲の予報を反映した数です。',
-  calH:'これからの流星群',calP:'極大の夜の月明かりもあわせて表示。月が明るいと暗い流れ星が見えなくなります。',calNote:'ふたご座流星群の極大時刻は国立天文台の発表（12月14日23時ごろ）。ほかの日付と1時間あたりの最大数は、例年の目安です。',
+  calH:'これからの流星群',calP:'極大の夜の月明かりもあわせて表示。月が明るいと暗い流れ星が見えなくなります。',calNote:'ふたご座流星群（12月14日23時ごろ）としぶんぎ座流星群（1月4日12時ごろ）の極大時刻は国立天文台の発表。ほかの日付と1時間あたりの最大数は、例年の目安です。',
   peak:(d,ex)=>`極大 ${d}${ex?'':'ごろ'}`,zhr:'最大（理想条件）',zu:z=>`1時間に約${z}個`,mAt:'極大の夜の月',cond:['好条件','月明かりに注意','月明かりが強い'],cd:n=>n<=0?'活動中':`極大まであと${n}日`,active:'活動中',
   tipH:'たくさん見るコツ',t1h:'街明かりから離れる',t1p:'都心と高原では、見える数が5倍以上変わります。車で1時間走るだけで別世界です。',t2h:'目を15分ならす',t2p:'スマホの画面を見ると目がリセットされます。暗さに慣れるまで待ちましょう。',t3h:'空全体をぼんやり見る',t3p:'流れ星は放射点から四方に飛びます。一点を見つめず、寝転んで広く見るのがコツです。',t4h:'冬の夜は本気の防寒を',t4p:'高原の12月は氷点下。車内で暖をとりながら、凍結した道にも注意してください。',
   foot1:'天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。月・太陽・放射点の位置はページ内で計算。流れ星の数は目安で、実際の数を保証するものではありません。'},
@@ -289,7 +290,7 @@ const T={
   gH:'Geminids 2026',gP:'The year’s richest meteor shower, and this year the moon stays out of the way.',gCd:n=>n>0?`${n}<span>days to go</span>`:(n===0?'Peak<span>tonight</span>':'Active'),
   gDl:(mp,mt)=>[['Peak','Mon Dec 14, about 23:00'],['Best viewing','Night of 14th to dawn 15th'],['Moon',`${mp}% lit, sets about ${mt}`],['Active','About Dec 4–20']],
   gbH:'Peak night: meteors per hour under clear skies',ghH:n=>`${n}: hour by hour (clear sky)`,gN:d=>`Night of ${d}`,gNoteC:'Cloud forecasts for peak night appear 3 days ahead. Until then, counts assume clear skies and show the best hour.',gNoteF:'Peak night is within 3 days, so these counts include the cloud forecast.',
-  calH:'Upcoming meteor showers',calP:'Moonlight on peak night is shown too: a bright moon hides fainter meteors.',calNote:'Geminid peak time from the National Astronomical Observatory of Japan (Dec 14, about 23:00 JST). Other dates and peak rates are typical values.',
+  calH:'Upcoming meteor showers',calP:'Moonlight on peak night is shown too: a bright moon hides fainter meteors.',calNote:'Geminid (Dec 14, about 23:00 JST) and Quadrantid (Jan 4, about 12:00 JST) peak times from the National Astronomical Observatory of Japan. Other dates and peak rates are typical values.',
   peak:(d,ex)=>`Peak ${ex?'':'about '}${d}`,zhr:'Peak rate (ideal sky)',zu:z=>`~${z}/hr`,mAt:'Moon on peak night',cond:['Good','Some moonlight','Bright moon'],cd:n=>n<=0?'Active now':`${n} days to peak`,active:'Active',
   tipH:'Tips for seeing more',t1h:'Get away from city lights',t1p:'A dark highland can show five times more meteors than central Tokyo. An hour’s drive changes everything.',t2h:'Give your eyes 15 minutes',t2p:'A glance at your phone resets your night vision. Wait until you adapt.',t3h:'Watch the whole sky',t3p:'Meteors fly out in every direction from the radiant. Lie back and take in a wide view.',t4h:'Dress for real cold',t4p:'Highlands drop below freezing in December. Warm up in the car, and watch for icy roads.',
   foot1:'Weather data: MET Norway (Norwegian Meteorological Institute, CC BY 4.0). Moon, sun and radiant positions are calculated in the page. Meteor counts are estimates, not a guarantee.'}
@@ -463,7 +464,7 @@ $('#geo').addEventListener('click',()=>locate(()=>{org=-1;render()}));
 $('#lim').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lim=+b.dataset.l;render()});
 function setLang(l){lang=l;try{localStorage.setItem('meteor-lang',l)}catch(e){}render()}
 $('#l-ja').addEventListener('click',()=>setLang('ja'));$('#l-en').addEventListener('click',()=>setLang('en'));
-window.__spots=()=>{const dG=Math.round((J(2026,12,14)-J0)/864e5),gemOn=Date.now()<=GEM.b&&dG>=0;return{sample,updated,dG,gemOn,spots:PLACES.map((p,i)=>({slug:slug(p),ja:p.ja,en:p.en,lat:p.lat,lng:p.lng,lm:p.lm,ice:!!p.ice,d:[0,1,2].map(d=>nightStats(i,d)),g:gemOn?nightStats(i,dG,!(dG<=2&&!sample)):null}))}};
+window.__spots=()=>{const dG=Math.round((J(2026,12,14)-J0)/864e5),gemOn=Date.now()<=GEM.b&&dG>=0,QUA=SHOWERS.find(s=>s.id==='qua'),dQ=Math.round((J(2027,1,3)-J0)/864e5),quaOn=Date.now()<=QUA.b&&dQ>=0;return{sample,updated,dG,gemOn,dQ,quaOn,spots:PLACES.map((p,i)=>({slug:slug(p),ja:p.ja,en:p.en,lat:p.lat,lng:p.lng,lm:p.lm,ice:!!p.ice,d:[0,1,2].map(d=>nightStats(i,d)),g:gemOn?nightStats(i,dG,!(dG<=2&&!sample)):null,q:quaOn?nightStats(i,dQ,!(dQ<=2&&!sample)):null}))}};
 render();load();
 }
 </script>
