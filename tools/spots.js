@@ -80,7 +80,7 @@ ${(ld || []).map(o => `<script type="application/ld+json">${JSON.stringify(o).re
 <main>
 ${body}
 </main>
-<footer><p>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安で、実際の見え方を保証するものではありません。運転中のスマホ操作はおやめください。</p><p><a href="/">みえる予報 トップ</a> · <a href="/fuji">富士山</a> · <a href="/meteor">流れ星</a> · <a href="/geminids">ふたご座流星群</a> · <a href="/niji">虹</a> · <a href="/spot/">スポット一覧</a></p></footer>
+<footer><p>天気データ：MET Norway（ノルウェー気象研究所、CC BY 4.0）。予報は目安で、実際の見え方を保証するものではありません。運転中のスマホ操作はおやめください。</p><p><a href="/">みえる予報 トップ</a> · <a href="/fuji">富士山</a> · <a href="/meteor">流れ星</a> · <a href="/quadrantids">しぶんぎ座流星群</a> · <a href="/geminids">ふたご座流星群</a> · <a href="/niji">虹</a> · <a href="/spot/">スポット一覧</a></p></footer>
 </body>
 </html>
 `;
@@ -212,6 +212,51 @@ ${fq.html}`;
   return { path, title, html: page({ title, desc, path, body, star: true, ld: [event, fq.ld, crumbLd([['みえる予報', '/'], ['流れ星', '/meteor'], ['ふたご座流星群2026', '/geminids']])] }) };
 }
 
+function quadrantidsPage(M) {
+  const path = 'quadrantids';
+  const live = M.quaOn && M.spots.some(p => p.q);
+  const cmp = p => /^比較用/.test(p.ja[2]);
+  const city = M.spots.find(p => p.ja[0].startsWith('東京'));
+  const rank = live ? M.spots.filter(p => p.q && !cmp(p)).map(p => ({ p, dm: driveMin(TOKYO, p) })).sort((a, b) => b.p.q.peak - a.p.q.peak).slice(0, 12) : [];
+  const fc = live && M.dQ <= 2;
+  const status = !live ? '2027年の見ごろは終わりました。次は2028年1月初めです。下の見方やコツは毎年使えます。'
+    : M.dQ > 0 ? `見ごろの夜（1月3日の夜〜4日の未明）まであと${M.dQ}日。${fc ? '天気予報も反映した' : '晴れた場合の'}見込みで、いちばんのおすすめは${rank[0].p.ja[0]}（1時間に約${num(rank[0].p.q.peak)}個）です。`
+    : `今夜が見ごろです。${rank[0] ? `天気予報込みのおすすめは${rank[0].p.ja[0]}（1時間に約${num(rank[0].p.q.peak)}個）。` : ''}`;
+  const rows = rank.map(({ p, dm }, i) => `<tr><td>${i + 1}</td><td><a href="/spot/star-${p.slug}">${esc(p.ja[0])}</a><br><small style="color:var(--sub)">${esc(p.ja[1])} · 東京から約${dur(dm)}</small></td><td class="n">${num(p.q.peak)}個/時</td><td>${p.q.peak >= .05 ? p.q.best.h + '時ごろ' : '–'}</td></tr>`).join('');
+  const qa = [
+    ['しぶんぎ座流星群2027はいつ見える？', '国立天文台によると、2027年の極大は1月4日12時ごろで昼間にあたります。いちばん見やすいのはその前の夜、1月3日の夜から4日の未明（空が白み始める6時ごろまで）です。'],
+    ['何時ごろがいちばん見える？', `放射点がまだ低い夜の早い時間は少なく、放射点が高く昇る真夜中すぎから明け方にかけて増えます。${rank[0] && rank[0].p.q.peak >= .05 ? `この予報では、${rank[0].p.ja[0]}は${rank[0].p.q.best.h}時ごろがピークの見込みです。` : ''}`],
+    ['どの方角を見ればいい？', '放射点はうしかい座とりゅう座の境界付近で、明け方には北東の空の高いところにあります。流れ星は空のどこにでも流れるので、方角にこだわらず空の広い範囲を見るのがいちばんです。'],
+    ['1時間に何個くらい見える？', `国立天文台の2027年の目安は、空の暗い場所で1時間に15〜20個程度です。しぶんぎ座流星群は年によって数のムラが大きく、予想が難しい流星群です。${city && city.q ? `都心では明るい流れ星だけになり、この予報では約${num(city.q.peak)}個です。` : ''}`],
+    ['2027年の月明かりは？', '見ごろの夜は月齢26ごろの細い月で、東京では午前3時50分ごろに月が出ます。それまでは月明かりのない暗い空で、国立天文台も「月の条件は良い」としています。'],
+    ['見るときに気をつけることは？', '1月の未明は1年でいちばん冷え込む時間帯で、山や高原は氷点下10度近くになることもあります。真冬の服装とカイロ、温かい飲み物を用意し、山道は路面凍結やチェーン規制に注意してください。私有地や駐車禁止の場所には入らないでください。']
+  ];
+  const fq = faq(qa);
+  const event = { '@context': 'https://schema.org', '@type': 'Event', name: 'しぶんぎ座流星群 2027（見ごろの夜）', startDate: '2027-01-03T22:00:00+09:00', endDate: '2027-01-04T06:00:00+09:00',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', isAccessibleForFree: true,
+    location: { '@type': 'Place', name: '日本全国（関東周辺のおすすめ観測地はページ内のランキング）', address: { '@type': 'PostalAddress', addressCountry: 'JP' } },
+    description: '三大流星群のひとつ、しぶんぎ座流星群。2027年は極大が1月4日の昼のため、3日の夜から4日の未明が見ごろです。', image: [`${SITE}/social/out/meteor.png`],
+    organizer: { '@type': 'Organization', name: 'みえる予報', url: SITE + '/' } };
+  const title = 'しぶんぎ座流星群2027はどこで見れる？時間・方角・おすすめ観測地ランキング｜みえる予報';
+  const desc = `しぶんぎ座流星群2027（見ごろは1月3日夜〜4日未明）の見える時間・方角と、関東周辺の観測地ごとに1時間に何個見えるかの予報ランキング。${live ? status : ''}3時間ごとに自動更新。`;
+  const body = `<p class="crumb"><a href="/">みえる予報</a> › <a href="/meteor">流れ星</a> › しぶんぎ座流星群2027</p>
+<h1>しぶんぎ座流星群2027はどこで見れる？</h1>
+<p class="meta">見ごろ：2027年1月3日（日）の夜〜4日（月）の未明（極大は4日12時ごろ・国立天文台）${M.updated ? ` · ${esc(M.updated)}更新` : ''}</p>
+<div class="box gem"><p style="margin:0;font-size:18px"><b style="font-size:inherit;color:var(--blue)">${live ? (M.dQ > 0 ? `あと${M.dQ}日` : '今夜が見ごろ') : '2027年は終了'}</b> ${esc(status)}</p></div>
+${live ? `<h2>おすすめ観測地ランキング（${fc ? '天気予報込み' : '晴れた場合'}）</h2>
+<table><tr><th>#</th><th>場所</th><th>見ごろの夜</th><th>ピーク</th></tr>${rows}</table>
+<p class="meta" style="margin-top:8px">${fc ? '雲の予報も反映しています。' : '見ごろの夜の2日前から天気予報を反映します。'}${city && city.q ? `比較：東京の都心は1時間に約${num(city.q.peak)}個。` : ''}出発地を選んで比べたいときは<a href="/meteor" style="color:inherit">流れ星予報</a>へ。</p>` : ''}
+<div class="acts"><a class="pri" href="/meteor">出発地を選んで今夜の予報を見る</a><a href="/spot/">星空スポット一覧</a></div>
+<h2>見ごろの時間と方角</h2>
+<p>しぶんぎ座流星群は、ペルセウス座流星群・ふたご座流星群と並ぶ三大流星群のひとつで、1年の最初に見られる流星群です。活動が活発な時間が数時間と短いのが特徴で、2027年は極大が昼間にあたるため、その前の夜の明け方がねらい目です。放射点（うしかい座とりゅう座の境界付近）は夜半すぎに北東の空から高く昇り、明け方に向けて流れ星が増えます。</p>
+<h2>たくさん見るためのコツ</h2>
+<p>街明かりから離れた、北東の空が開けた暗い場所を選びましょう。スマホの画面を見ずに目を15分ほど暗さに慣らし、寝転ぶかリクライニングできるいすを使うと首が疲れません。1月の未明はとても冷えるので、真冬の服装・手袋・カイロ・温かい飲み物を用意してください。午前3時50分ごろに月が出たら、月を視界に入れないようにします。</p>
+<h2>予報の出し方</h2>
+<p>流星群ごとの出現数（ZHR）に、放射点の高さ、月明かり、薄明、場所ごとの空の暗さ、雲の量（見ごろの夜の2日前から）を掛け合わせて、1時間に見える数を出しています。極大の日時は国立天文台の発表に合わせています。この予報の数にはしぶんぎ座流星群以外の流れ星（散在流星）も含むため、国立天文台の目安（1時間に15〜20個程度）より多めになります。予報データは3時間ごとに更新されます。</p>
+${fq.html}`;
+  return { path, title, html: page({ title, desc, path, body, star: true, ld: [event, fq.ld, crumbLd([['みえる予報', '/'], ['流れ星', '/meteor'], ['しぶんぎ座流星群2027', '/quadrantids']])] }) };
+}
+
 function fujiBestPage(F) {
   const path = 'fuji-best', nowM = jst().getUTCMonth();
   const day = o => F.spots.map(s => ({ s, d: s.d[o] })).filter(x => x.d.pct != null).sort((a, b) => b.d.pct - a.d.pct);
@@ -258,8 +303,9 @@ ${fq.html}`;
   fs.writeFileSync('spot/index.html', idx);
   const gp = geminidsPage(M);
   fs.writeFileSync('geminids.html', gp.html);
+  fs.writeFileSync('quadrantids.html', quadrantidsPage(M).html);
   fs.writeFileSync('fuji-best.html', fujiBestPage(F).html);
-  const urls = ['/', '/fuji', '/fuji-best', '/meteor', '/geminids', '/niji', '/fuji?lang=en', '/meteor?lang=en', '/niji?lang=en', '/spot/', ...pages.map(p => '/' + p.path)];
+  const urls = ['/', '/fuji', '/fuji-best', '/meteor', '/quadrantids', '/geminids', '/niji', '/fuji?lang=en', '/meteor?lang=en', '/niji?lang=en', '/spot/', ...pages.map(p => '/' + p.path)];
   fs.writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><changefreq>daily</changefreq></url>`).join('\n')}\n</urlset>\n`);
   console.log(`wrote ${pages.length} spot pages`);
 })().catch(e => { console.error(e); process.exit(1); });
